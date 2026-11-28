@@ -1,10 +1,18 @@
 {
   "manifest_version": 3,
   "name": "AdaptiFlow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Helps change websites to help disabled people use them",
   "permissions": ["storage", "scripting"],
   "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["lib/log.js", "profiles.js", "lib/theme-engine.js", "content/photosensitivity.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
   "icons": {
     "16": "assets/icon16.png",
     "48": "assets/icon48.png",

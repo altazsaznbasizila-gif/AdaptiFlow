@@ -1,6 +1,5 @@
 importScripts("lib/log.js", "lib/storage.js", "profiles.js", "styles/modules.js");
 
-
 function af_buildCssForProfile(profileId) {
   const profile = AdaptiFlowProfiles[profileId];
   if (!profile) return "";
@@ -13,6 +12,7 @@ function af_buildCssForProfile(profileId) {
       AdaptiFlowLog.warn(`Profile "${profileId}" references unknown module "${moduleId}"`);
       continue;
     }
+    if (module.dynamic) continue;
     try {
       combinedCss += module.getCss(profile.modules[moduleId]) + "\n";
     } catch (err) {
@@ -22,7 +22,6 @@ function af_buildCssForProfile(profileId) {
 
   return combinedCss;
 }
-
 
 async function af_getLastCssForTab(tabId) {
   const key = `tabCss:${tabId}`;
@@ -37,7 +36,6 @@ async function af_setLastCssForTab(tabId, css) {
 async function af_clearLastCssForTab(tabId) {
   await chrome.storage.session.remove(`tabCss:${tabId}`);
 }
-
 
 function af_isHttpUrl(url) {
   return typeof url === "string" && (url.startsWith("http://") || url.startsWith("https://"));
@@ -88,14 +86,39 @@ async function af_applyToAllOpenTabs() {
   }
 }
 
+const AF_THEME_ENGINE_FILES = [
+  "lib/log.js",
+  "profiles.js",
+  "lib/theme-engine.js",
+  "content/photosensitivity.js"
+];
+
+async function af_injectThemeEngineScript(tabId) {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: AF_THEME_ENGINE_FILES });
+  } catch (err) {
+  }
+}
+
+async function af_injectIntoAllOpenTabs() {
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) {
+    if (tab.id !== undefined && af_isHttpUrl(tab.url)) {
+      af_injectThemeEngineScript(tab.id);
+    }
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   await AdaptiFlowStorage.ensureInitialized();
   af_applyToAllOpenTabs();
+  af_injectIntoAllOpenTabs();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await AdaptiFlowStorage.ensureInitialized();
   af_applyToAllOpenTabs();
+  af_injectIntoAllOpenTabs();
 });
 
 AdaptiFlowStorage.onChange((changes) => {

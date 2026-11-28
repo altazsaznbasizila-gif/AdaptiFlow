@@ -16,7 +16,7 @@ const AdaptiFlowProfiles = {
   "light-sensitivity": {
     name: "Light Sensitivity (Photophobia)",
     modules: {
-      lightSensitivity: { brightness: 0.75, warmth: 0.2 },
+      lightSensitivity: { brightness: 85, contrast: 90, sepia: 15 },
       reduceMotion: {}
     }
   }

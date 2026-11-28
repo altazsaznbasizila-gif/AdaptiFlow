@@ -28,14 +28,6 @@ const AdaptiFlowModules = {
     },
 
     lightSensitivity: {
-      getCss(settings) {
-        const brightness = settings.brightness ?? 0.8;
-        const warmth = settings.warmth ?? 0.15;
-        return `
-          html {
-            filter: brightness(${brightness}) sepia(${warmth}) !important;
-          }
-        `;
-      }
+      dynamic: true
     }
 };
