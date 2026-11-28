@@ -1,0 +1,29 @@
+{
+  "name": "adaptiflow",
+  "version": "1.0.0",
+  "description": "## What changed from the MVP, and why",
+  "main": "background.js",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/altazsaznbasizila-gif/AdaptiFlow.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/altazsaznbasizila-gif/AdaptiFlow/issues"
+  },
+  "homepage": "https://github.com/altazsaznbasizila-gif/AdaptiFlow#readme",
+  "dependencies": {
+    "darkreader": "^4.9.135"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
