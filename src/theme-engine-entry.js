@@ -1,2 +1,2 @@
 import * as DarkReader from "darkreader";
-window.AFThemeEngine = DarkReader;
+window.AdaptiFlowThemeEngine = DarkReader;

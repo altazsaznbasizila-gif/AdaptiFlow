@@ -1,25 +1,258 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <title>AdaptiFlow</title>
-  <link rel="stylesheet" href="popup.css" />
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>AdaptiFlow</h1>
-  <p>Choose a profile for this browser:</p>
-  <div id="profile-list"></div>
+  <header class="popup-header">
+    <h1>AdaptiFlow</h1>
+    <label class="site-switch">
+      <input type="checkbox" id="site-disabled">
+      <span id="site-disabled-label">Изключи на този сайт</span>
+    </label>
+  </header>
 
-  <hr />
+  <main class="popup-main">
+    <section class="group" aria-labelledby="group-color">
+      <h2 id="group-color">Цветово зрение</h2>
+      <article class="feature" data-feature="colorVision">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="colorVision.enabled">
+          <span>Корекция на цветовете</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за цветовото зрение</legend>
+          <label class="option">
+            <span>Вид</span>
+            <select data-setting="colorVision.type">
+              <option value="protanopia">Протанопия и протаномалия (червено)</option>
+              <option value="deuteranopia">Деутеранопия и деутераномалия (зелено)</option>
+              <option value="tritanopia">Тританопия и тританомалия (синьо и жълто)</option>
+              <option value="achromatopsia">Ахроматопсия (без цветове)</option>
+            </select>
+          </label>
+          <label class="option" data-hidden-when="colorVision.type=achromatopsia">
+            <span>Сила <output data-output-for="colorVision.strength" data-format="percent"></output></span>
+            <input type="range" min="10" max="100" step="5" data-setting="colorVision.strength">
+          </label>
+        </fieldset>
+      </article>
+    </section>
 
-  <label class="site-toggle">
-    <input type="checkbox" id="site-disable-checkbox" />
-    <span id="site-disable-label">Disable on this site</span>
-  </label>
+    <section class="group" aria-labelledby="group-light">
+      <h2 id="group-light">Светлина и движение</h2>
+      <article class="feature" data-feature="lightSensitivity">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="lightSensitivity.enabled">
+          <span>Фотофобия и мигрена</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за чувствителност към светлина</legend>
+          <label class="option">
+            <span>Топъл филтър <output data-output-for="lightSensitivity.tint" data-format="percent"></output></span>
+            <input type="range" min="0" max="40" step="2" data-setting="lightSensitivity.tint">
+          </label>
+          <label class="option">
+            <span>Яркост <output data-output-for="lightSensitivity.brightness" data-format="percent"></output></span>
+            <input type="range" min="50" max="100" step="5" data-setting="lightSensitivity.brightness">
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="lightSensitivity.darkTheme">
+            <span>Тъмна тема за ярките сайтове</span>
+          </label>
+        </fieldset>
+      </article>
 
-  <script src="../lib/log.js"></script>
-  <script src="../lib/storage.js"></script>
-  <script src="../profiles.js"></script>
+      <article class="feature" data-feature="motionReduction">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="motionReduction.enabled">
+          <span>Епилепсия и световъртеж</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за движение</legend>
+          <p class="option-note">Спира анимациите, преходите и плавното превъртане.</p>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motionReduction.pauseVideos">
+            <span>Спирай видеата, които тръгват сами</span>
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motionReduction.freezeAnimations">
+            <span>Замразявай GIF изображения и анимации</span>
+          </label>
+        </fieldset>
+      </article>
+    </section>
+
+    <section class="group" aria-labelledby="group-reading">
+      <h2 id="group-reading">Четене и зрение</h2>
+      <article class="feature" data-feature="dyslexia">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="dyslexia.enabled">
+          <span>Дислексия</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за дислексия</legend>
+          <label class="option">
+            <span>Размер на текста <output data-output-for="dyslexia.fontScale" data-format="percent"></output></span>
+            <input type="range" min="100" max="160" step="5" data-setting="dyslexia.fontScale">
+          </label>
+          <label class="option">
+            <span>Разстояние между думите <output data-output-for="dyslexia.wordSpacing" data-format="hundredths"></output></span>
+            <input type="range" min="0" max="50" step="2" data-setting="dyslexia.wordSpacing">
+          </label>
+          <label class="option">
+            <span>Разстояние между буквите <output data-output-for="dyslexia.letterSpacing" data-format="hundredths"></output></span>
+            <input type="range" min="0" max="20" step="1" data-setting="dyslexia.letterSpacing">
+          </label>
+          <label class="option">
+            <span>Разстояние между редовете <output data-output-for="dyslexia.lineHeight" data-format="tenths"></output></span>
+            <input type="range" min="14" max="26" step="1" data-setting="dyslexia.lineHeight">
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="dyslexia.readableFont">
+            <span>По-четлив шрифт</span>
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="dyslexia.readingRuler">
+            <span>Линия, която следва мишката</span>
+          </label>
+        </fieldset>
+      </article>
+
+      <article class="feature" data-feature="hemianopia">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="hemianopia.enabled">
+          <span>Хемианопия</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за хемианопия</legend>
+          <label class="option">
+            <span>Страната, която виждаш</span>
+            <select data-setting="hemianopia.seeingSide">
+              <option value="left">Лявата</option>
+              <option value="right">Дясната</option>
+            </select>
+          </label>
+          <label class="option">
+            <span>Ширина на текста <output data-output-for="hemianopia.columnWidth" data-format="characters"></output></span>
+            <input type="range" min="35" max="90" step="5" data-setting="hemianopia.columnWidth">
+          </label>
+        </fieldset>
+      </article>
+
+      <article class="feature" data-feature="lowContrast">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="lowContrast.enabled">
+          <span>Ниска контрастна чувствителност</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за контраст</legend>
+          <label class="option">
+            <span>Минимален контраст</span>
+            <select data-setting="lowContrast.targetRatio" data-value-type="number">
+              <option value="4.5">Нормален (4.5 към 1)</option>
+              <option value="7">Висок (7 към 1)</option>
+            </select>
+          </label>
+        </fieldset>
+      </article>
+
+      <article class="feature" data-feature="diplopia">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="diplopia.enabled">
+          <span>Диплопия (двойно виждане)</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за диплопия</legend>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="diplopia.lineMask">
+            <span>Показвай само реда до мишката</span>
+          </label>
+        </fieldset>
+      </article>
+    </section>
+
+    <section class="group" aria-labelledby="group-attention">
+      <h2 id="group-attention">Внимание и ADHD</h2>
+      <article class="feature" data-feature="distractionFree">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="distractionFree.enabled">
+          <span>Режим без разсейване</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Режим без разсейване</legend>
+          <p class="option-note">Оставя само основния текст и спира заявките за известия.</p>
+        </fieldset>
+      </article>
+
+      <article class="feature" data-feature="readingHighlight">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="readingHighlight.enabled">
+          <span>Осветяване при четене</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за осветяване</legend>
+          <label class="option">
+            <span>Осветявай</span>
+            <select data-setting="readingHighlight.unit">
+              <option value="sentence">Едно изречение</option>
+              <option value="paragraph">Целия абзац</option>
+            </select>
+          </label>
+          <p class="option-note">Alt + стрелка надолу или нагоре мести осветяването.</p>
+        </fieldset>
+      </article>
+
+      <article class="feature" data-feature="progressiveDisplay">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="progressiveDisplay.enabled">
+          <span>Текст на части</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за текст на части</legend>
+          <label class="option">
+            <span>Показвай по</span>
+            <select data-setting="progressiveDisplay.unit">
+              <option value="paragraph">Един абзац</option>
+              <option value="section">Една част (до следващото заглавие)</option>
+            </select>
+          </label>
+        </fieldset>
+      </article>
+    </section>
+
+    <section class="group" aria-labelledby="group-listening">
+      <h2 id="group-listening">Слушане и разбиране</h2>
+      <article class="feature feature-actions">
+        <h3>Четене на глас</h3>
+        <div class="action-row">
+          <button type="button" class="button button-primary" id="read-aloud-toggle">Започни</button>
+          <button type="button" class="button button-secondary" id="read-aloud-stop">Спри</button>
+        </div>
+        <label class="option">
+          <span>Скорост <output data-output-for="readAloud.rate" data-format="rate"></output></span>
+          <input type="range" min="50" max="200" step="10" data-setting="readAloud.rate">
+        </label>
+        <p class="option-note">Бърз клавиш: Alt + Shift + R</p>
+      </article>
+
+      <article class="feature feature-actions">
+        <h3>Кратко резюме</h3>
+        <button type="button" class="button button-primary" id="summary-show">Покажи резюме</button>
+        <p class="option-note">Бърз клавиш: Alt + Shift + S</p>
+      </article>
+      <p class="page-message" id="page-message" role="status" hidden></p>
+    </section>
+  </main>
+
+  <footer class="popup-footer">
+    <button type="button" class="button button-secondary" id="turn-everything-off">Изключи всичко</button>
+  </footer>
+
+  <script src="../shared/log.js"></script>
+  <script src="../shared/settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

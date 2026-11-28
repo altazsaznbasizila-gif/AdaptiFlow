@@ -1,58 +1,162 @@
-function af_hostnameFromUrl(url) {
+const settingInputs = [...document.querySelectorAll("[data-setting]")];
+const siteCheckbox = document.getElementById("site-disabled");
+const siteLabel = document.getElementById("site-disabled-label");
+const readAloudToggle = document.getElementById("read-aloud-toggle");
+const readAloudStop = document.getElementById("read-aloud-stop");
+const summaryButton = document.getElementById("summary-show");
+const pageMessage = document.getElementById("page-message");
+
+const outputFormats = {
+  percent: (value) => `${value}%`,
+  hundredths: (value) => `${(value / 100).toFixed(2)} em`,
+  tenths: (value) => (value / 10).toFixed(1),
+  characters: (value) => `${value} знака`,
+  rate: (value) => `${(value / 100).toFixed(1)}×`
+};
+
+let activeTab = null;
+
+function splitPath(path) {
+  const [featureName, optionName] = path.split(".");
+  return { featureName, optionName };
+}
+
+function readInputValue(input) {
+  if (input.type === "checkbox") {
+    return input.checked;
+  }
+  if (input.type === "range" || input.dataset.valueType === "number") {
+    return Number(input.value);
+  }
+  return input.value;
+}
+
+function writeInputValue(input, value) {
+  if (input.type === "checkbox") {
+    input.checked = Boolean(value);
+  } else {
+    input.value = String(value);
+  }
+}
+
+function updateOutput(path, value) {
+  const output = document.querySelector(`[data-output-for="${path}"]`);
+  if (output) {
+    output.textContent = outputFormats[output.dataset.format]?.(value) ?? String(value);
+  }
+}
+
+function updateConditionalOptions(features) {
+  for (const option of document.querySelectorAll("[data-hidden-when]")) {
+    const [path, expectedValue] = option.dataset.hiddenWhen.split("=");
+    const { featureName, optionName } = splitPath(path);
+    option.hidden = String(features[featureName][optionName]) === expectedValue;
+  }
+}
+
+function renderFeatures(features) {
+  for (const input of settingInputs) {
+    const { featureName, optionName } = splitPath(input.dataset.setting);
+    const value = features[featureName][optionName];
+    writeInputValue(input, value);
+    updateOutput(input.dataset.setting, value);
+  }
+  for (const feature of document.querySelectorAll("[data-feature]")) {
+    feature.classList.toggle("is-enabled", Boolean(features[feature.dataset.feature]?.enabled));
+  }
+  updateConditionalOptions(features);
+}
+
+async function renderSiteSwitch(disabledSites) {
+  const hostname = activeTab && AdaptiFlowSettings.isWebUrl(activeTab.url) ? AdaptiFlowSettings.hostnameFromUrl(activeTab.url) : null;
+  if (!hostname) {
+    siteCheckbox.disabled = true;
+    siteLabel.textContent = "Тази страница не може да се променя";
+    return;
+  }
+  siteCheckbox.disabled = false;
+  siteCheckbox.checked = AdaptiFlowSettings.isSiteDisabled(disabledSites, hostname);
+  siteLabel.textContent = `Изключи на ${hostname.replace(/^www\./, "")}`;
+}
+
+async function render() {
+  const { features, disabledSites } = await AdaptiFlowSettings.readState();
+  renderFeatures(features);
+  renderSiteSwitch(disabledSites);
+}
+
+function showPageMessage(text) {
+  pageMessage.textContent = text;
+  pageMessage.hidden = !text;
+}
+
+async function sendToPage(message) {
+  if (!activeTab?.id || !AdaptiFlowSettings.isWebUrl(activeTab.url)) {
+    showPageMessage("Тази функция работи само на обикновени уеб страници.");
+    return null;
+  }
   try {
-    return new URL(url).hostname;
+    const response = await chrome.tabs.sendMessage(activeTab.id, message);
+    showPageMessage("");
+    return response;
   } catch {
+    showPageMessage("Презареди страницата и опитай отново.");
     return null;
   }
 }
 
-async function af_getCurrentTabHostname() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab ? af_hostnameFromUrl(tab.url) : null;
+function renderReadAloudStatus(response) {
+  const labels = { idle: "Започни", speaking: "Пауза", paused: "Продължи" };
+  readAloudToggle.textContent = labels[response?.status ?? "idle"];
 }
 
-async function af_renderProfileList() {
-  const container = document.getElementById("profile-list");
-  container.innerHTML = "";
-
-  const activeId = await AdaptiFlowStorage.getActiveProfileId();
-
-  for (const profileId in AdaptiFlowProfiles) {
-    const profile = AdaptiFlowProfiles[profileId];
-
-    const button = document.createElement("button");
-    button.textContent = profile.name;
-    button.className = "profile-button";
-    if (profileId === activeId) button.classList.add("active");
-
-    button.addEventListener("click", async () => {
-      await AdaptiFlowStorage.setActiveProfileId(profileId);
-      af_renderProfileList();
-    });
-
-    container.appendChild(button);
-  }
-}
-
-async function af_renderSiteToggle() {
-  const checkbox = document.getElementById("site-disable-checkbox");
-  const label = document.getElementById("site-disable-label");
-
-  const hostname = await af_getCurrentTabHostname();
-
-  if (!hostname) {
-    checkbox.disabled = true;
-    label.textContent = "Not available on this page";
-    return;
-  }
-
-  label.textContent = `Disable on ${hostname}`;
-  checkbox.checked = await AdaptiFlowStorage.isSiteDisabled(hostname);
-
-  checkbox.addEventListener("change", async () => {
-    await AdaptiFlowStorage.setSiteDisabled(hostname, checkbox.checked);
+for (const input of settingInputs) {
+  input.addEventListener("input", () => {
+    updateOutput(input.dataset.setting, readInputValue(input));
+  });
+  input.addEventListener("change", async () => {
+    const { featureName, optionName } = splitPath(input.dataset.setting);
+    await AdaptiFlowSettings.updateFeature(featureName, { [optionName]: readInputValue(input) });
   });
 }
 
-af_renderProfileList();
-af_renderSiteToggle();
+siteCheckbox.addEventListener("change", async () => {
+  const hostname = AdaptiFlowSettings.hostnameFromUrl(activeTab.url);
+  await AdaptiFlowSettings.setSiteDisabled(hostname, siteCheckbox.checked);
+});
+
+document.getElementById("turn-everything-off").addEventListener("click", async () => {
+  await AdaptiFlowSettings.turnEverythingOff();
+  renderReadAloudStatus(await sendToPage({ type: "readAloud", action: "stop" }));
+});
+
+readAloudToggle.addEventListener("click", async () => {
+  renderReadAloudStatus(await sendToPage({ type: "readAloud", action: "toggle" }));
+});
+
+readAloudStop.addEventListener("click", async () => {
+  renderReadAloudStatus(await sendToPage({ type: "readAloud", action: "stop" }));
+});
+
+summaryButton.addEventListener("click", async () => {
+  const response = await sendToPage({ type: "showSummary" });
+  if (response?.shown) {
+    window.close();
+  }
+});
+
+AdaptiFlowSettings.onChange(() => render());
+
+async function initialize() {
+  [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  await render();
+  if (activeTab?.id && AdaptiFlowSettings.isWebUrl(activeTab.url)) {
+    try {
+      renderReadAloudStatus(await chrome.tabs.sendMessage(activeTab.id, { type: "readAloudStatus" }));
+    } catch {
+      renderReadAloudStatus(null);
+    }
+  }
+}
+
+initialize();

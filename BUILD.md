@@ -12,7 +12,7 @@ npm install --save-dev esbuild
 Create src/theme-engine-entry.js:
 
 import * as DarkReader from "darkreader";
-window.AFThemeEngine = DarkReader;
+window.AdaptiFlowThemeEngine = DarkReader;
 
 Build it:
 
@@ -28,16 +28,17 @@ license obligation that comes with it.
   directly in the page, so some sites with heavy cross-origin styling may be
   only partially themed. background.js already holds the <all_urls> host
   permission if you need to proxy those fetches through it instead.
-- Bundle size: a few hundred KB, injected into every http(s) page.
-- Already-open tabs: background.js injects the content script into tabs that
-  were open before install/update, so a page refresh shouldn't be necessary —
-  worth confirming on a couple of tabs regardless.
+- Bundle size: a few hundred KB. It is injected only into tabs where the
+  "Тъмна тема" option is on (background.js loads it on request).
+- After rebuilding, check that the last line of lib/theme-engine.js assigns
+  window.AdaptiFlowThemeEngine, because content/light-sensitivity.js uses that name.
+- Shortcut: npm run build:theme-engine
 
 ## Test checklist
 
 1. Build lib/theme-engine.js as above.
 2. Load the extension unpacked.
-3. Switch to Light Sensitivity (Photophobia) in the popup — the page should
-   darken, with no placeholder warning in the console.
-4. Toggle "Disable on this site" and confirm it reverts just that tab.
-5. Switch profile or to Off and confirm it reverts.
+3. In the popup turn on "Фотофобия и мигрена" and tick "Тъмна тема за ярките сайтове".
+   The page should turn dark.
+4. Tick "Изключи на ..." and confirm only that site reverts.
+5. Press "Изключи всичко" and confirm everything reverts.

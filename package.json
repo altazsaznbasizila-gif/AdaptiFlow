@@ -1,13 +1,13 @@
 {
   "name": "adaptiflow",
-  "version": "1.0.0",
-  "description": "## What changed from the MVP, and why",
+  "version": "0.4.0",
+  "description": "AdaptiFlow browser extension",
   "main": "background.js",
   "directories": {
     "lib": "lib"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:theme-engine": "esbuild src/theme-engine-entry.js --bundle --format=iife --outfile=lib/theme-engine.js"
   },
   "repository": {
     "type": "git",

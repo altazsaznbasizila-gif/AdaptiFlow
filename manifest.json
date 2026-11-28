@@ -1,31 +1,66 @@
 {
   "manifest_version": 3,
   "name": "AdaptiFlow",
-  "version": "0.3.0",
-  "description": "Helps change websites to help disabled people use them",
-  "permissions": ["storage", "scripting"],
+  "version": "0.4.0",
+  "description": "Пригажда сайтовете за хора с особености на зрението, четенето и вниманието.",
+  "permissions": ["storage", "scripting", "tts"],
   "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["lib/log.js", "profiles.js", "lib/theme-engine.js", "content/photosensitivity.js"],
-      "run_at": "document_idle",
-      "all_frames": false
+      "js": [
+        "shared/log.js",
+        "shared/settings.js",
+        "content/page-tools.js",
+        "content/color-vision.js",
+        "content/light-sensitivity.js",
+        "content/media-guard.js",
+        "content/contrast-enforcer.js",
+        "content/reading-guide.js",
+        "content/reading-highlight.js",
+        "content/article-layout.js",
+        "content/read-aloud.js",
+        "content/summary.js",
+        "content/controller.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content/notification-guard.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
     }
   ],
+  "commands": {
+    "toggle-read-aloud": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "Пусни или спри четенето на глас"
+    },
+    "show-summary": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Покажи резюме на страницата"
+    }
+  },
   "icons": {
     "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
     "48": "assets/icon48.png",
     "128": "assets/icon128.png"
-  },
-  "background": {
-    "service_worker": "background.js"
   },
   "action": {
     "default_title": "AdaptiFlow",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "assets/icon16.png",
+      "32": "assets/icon32.png",
       "48": "assets/icon48.png",
       "128": "assets/icon128.png"
     }
