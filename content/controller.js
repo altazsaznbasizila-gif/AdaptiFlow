@@ -39,6 +39,9 @@
         pauseVideos: features.motionReduction.pauseVideos,
         freezeAnimations: features.motionReduction.freezeAnimations
       });
+      if (features.motionReduction.flashProtection) {
+        plan.set("videoFlashGuard", { reaction: features.motionReduction.flashReaction });
+      }
     }
     const ruler = features.dyslexia.enabled && features.dyslexia.readingRuler;
     const mask = features.diplopia.enabled && features.diplopia.lineMask;
@@ -56,6 +59,13 @@
     }
     if (features.distractionFree.enabled || features.progressiveDisplay.enabled) {
       plan.set("readingTime", {});
+    }
+    const motorAssist = features.motorAssist;
+    if (motorAssist.enabled && motorAssist.keyboardHelp) {
+      plan.set("keyboardHelp", {});
+    }
+    if (motorAssist.enabled && motorAssist.controlPanel) {
+      plan.set("motorPanel", { voice: motorAssist.voiceCommands, language: motorAssist.voiceLanguage, targetSize: motorAssist.largerTargets ? Math.max(motorAssist.targetSize, 48) : 48 });
     }
     return plan;
   }
@@ -93,8 +103,14 @@
   async function synchronizeNow() {
     const { features, disabledSites } = await AdaptiFlowSettings.readState();
     AdaptiFlow.currentFeatures = features;
+    AdaptiFlow.updateInterfacePreferences(features);
     const disabledHere = AdaptiFlowSettings.isSiteDisabled(disabledSites, location.hostname);
     const plan = disabledHere ? new Map() : planModules(features);
+    AdaptiFlow.voiceAllowed = !disabledHere && features.motorAssist.enabled && features.motorAssist.voiceCommands;
+    if (!AdaptiFlow.voiceAllowed && AdaptiFlow.voice.isListening()) {
+      AdaptiFlow.voice.stopListening();
+    }
+    AdaptiFlow.voice.useLanguage(AdaptiFlow.motor.language());
     for (const moduleName of [...runningModules.keys()]) {
       if (!plan.has(moduleName)) {
         stopModule(moduleName);
@@ -136,6 +152,16 @@
       sendResponse({ shown: true });
       return false;
     }
+    if (message?.type === "toggleNumberHints") {
+      AdaptiFlow.motor.toggleHints();
+      sendResponse({ shown: true });
+      return false;
+    }
+    if (message?.type === "toggleVoiceCommands") {
+      AdaptiFlow.voice.toggleListening();
+      sendResponse({ listening: AdaptiFlow.voice.isListening() });
+      return false;
+    }
     if (message?.type === "speechEvent") {
       AdaptiFlow.readAloud.handleSpeechEvent(message);
       return false;
@@ -157,7 +183,7 @@
         }
       });
     }
-    synchronize();
+    synchronize().then(() => AdaptiFlow.voice.resumeIfNeeded());
   }
 
   start();

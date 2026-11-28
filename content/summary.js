@@ -163,16 +163,16 @@ li {
     closeButton.addEventListener("click", closePanel);
     actions.append(closeButton);
     panel.append(actions);
-    panelLayer.shadowRoot.append(panel);
+    panelLayer.root.append(panel);
     closeButton.focus();
   }
 
   async function show() {
-    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body);
+    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body, { forReading: true });
     const sentences = blocks
       .filter((block) => !/^h[1-6]$/.test(block.localName))
-      .flatMap((block) => AdaptiFlow.getSentenceRanges(block))
-      .map((range) => range.toString().replace(/\s+/g, " ").trim())
+      .flatMap((block) => AdaptiFlow.getSentences(block))
+      .map((sentence) => sentence.text)
       .filter(Boolean);
     const text = sentences.join(" ");
     const words = AdaptiFlow.countWords(text);

@@ -57,9 +57,9 @@
       panel.innerHTML = '<p class="status"></p><button type="button" class="pause-button"></button><button type="button" class="secondary stop-button">Спри</button>';
       panel.querySelector(".pause-button").addEventListener("click", () => handleAction("toggle"));
       panel.querySelector(".stop-button").addEventListener("click", () => handleAction("stop"));
-      controlsLayer.shadowRoot.append(panel);
+      controlsLayer.root.append(panel);
     }
-    const root = controlsLayer.shadowRoot;
+    const root = controlsLayer.root;
     const statusTexts = { paused: "На пауза", speaking: `Чете ${position + 1} от ${queue.length}`, idle: problemMessage };
     root.querySelector(".status").textContent = statusTexts[status];
     root.querySelector(".pause-button").textContent = status === "paused" ? "Продължи" : "Пауза";
@@ -121,10 +121,9 @@
   }
 
   function pageItems() {
-    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body);
-    return blocks.flatMap((block) => AdaptiFlow.getSentenceRanges(block))
-      .map((range) => ({ range, text: range.toString().replace(/\s+/g, " ").trim() }))
-      .filter((item) => item.text.length > 0);
+    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body, { forReading: true });
+    return blocks.flatMap((block) => AdaptiFlow.getSentences(block))
+      .filter((sentence) => /[\p{L}\p{N}]/u.test(sentence.text));
   }
 
   function startWith(items, fromVisible) {

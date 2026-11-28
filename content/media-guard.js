@@ -1,44 +1,24 @@
 (() => {
   const AdaptiFlow = globalThis.AdaptiFlow;
   const frozenAttribute = "data-adaptiflow-frozen";
-  const userGestureWindow = 1500;
+  const calmMediaAttribute = "data-adaptiflow-calm-media";
 
   let currentOptions = null;
-  let lastUserGesture = 0;
   let mutationObserver = null;
   const frozenCopies = new Map();
   const allowedElements = new WeakSet();
   const checkedCanvases = new WeakSet();
 
-  function rememberUserGesture() {
-    lastUserGesture = Date.now();
-  }
-
-  function handlePlay(event) {
-    const media = event.target;
-    if (!currentOptions?.pauseVideos || !(media instanceof HTMLVideoElement) || allowedElements.has(media)) {
-      return;
-    }
-    if (Date.now() - lastUserGesture < userGestureWindow) {
-      allowedElements.add(media);
-      return;
-    }
-    media.pause();
-  }
-
-  function pauseVideo(video) {
-    if (allowedElements.has(video)) {
-      return;
-    }
+  function pauseVideo(video, pausePlaying) {
     video.autoplay = false;
-    if (!video.paused) {
+    if (pausePlaying && !video.paused) {
       video.pause();
     }
   }
 
   function isAnimatedImage(image) {
     const source = image.currentSrc || image.src || "";
-    return /\.gif($|[?#])/i.test(source) || source.startsWith("data:image/gif");
+    return /\.(gif|apng)($|[?#])/i.test(source) || source.startsWith("data:image/gif") || source.includes("/an_webp/");
   }
 
   function freezeElement(element) {
@@ -134,7 +114,7 @@
     }, 700);
   }
 
-  function processNode(root) {
+  function processNode(root, pausePlaying) {
     if (!(root instanceof Element) || AdaptiFlow.isInsideInterface(root)) {
       return;
     }
@@ -142,7 +122,7 @@
     elements.push(...root.querySelectorAll("video, img, canvas"));
     for (const element of elements) {
       if (element instanceof HTMLVideoElement && currentOptions.pauseVideos) {
-        pauseVideo(element);
+        pauseVideo(element, pausePlaying);
       } else if (element instanceof HTMLImageElement && currentOptions.freezeAnimations) {
         freezeImage(element);
       } else if (element instanceof HTMLCanvasElement && currentOptions.freezeAnimations && !element.hasAttribute("data-adaptiflow-still")) {
@@ -157,20 +137,23 @@
     }
     mutationObserver = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
+        if (mutation.type === "attributes" && mutation.target instanceof HTMLImageElement && currentOptions?.freezeAnimations) {
+          unfreezeElement(mutation.target);
+          freezeImage(mutation.target);
+          continue;
+        }
         for (const node of mutation.addedNodes) {
-          processNode(node);
+          processNode(node, false);
         }
       }
     });
-    mutationObserver.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener("pointerdown", rememberUserGesture, true);
-    document.addEventListener("keydown", rememberUserGesture, true);
-    document.addEventListener("play", handlePlay, true);
+    mutationObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
   }
 
   AdaptiFlow.modules.mediaGuard = {
     apply(options) {
       currentOptions = options;
+      document.documentElement.toggleAttribute(calmMediaAttribute, Boolean(options.pauseVideos));
       AdaptiFlow.setStyleSection("mediaGuard", `[${frozenAttribute}] { display: none !important; }`);
       if (!options.freezeAnimations) {
         for (const element of [...frozenCopies.keys()]) {
@@ -178,16 +161,14 @@
         }
       }
       startObserving();
-      processNode(document.documentElement);
+      processNode(document.documentElement, true);
     },
 
     stop() {
       currentOptions = null;
       mutationObserver?.disconnect();
       mutationObserver = null;
-      document.removeEventListener("pointerdown", rememberUserGesture, true);
-      document.removeEventListener("keydown", rememberUserGesture, true);
-      document.removeEventListener("play", handlePlay, true);
+      document.documentElement.removeAttribute(calmMediaAttribute);
       for (const element of [...frozenCopies.keys()]) {
         unfreezeElement(element);
       }

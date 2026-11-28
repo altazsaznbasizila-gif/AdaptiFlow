@@ -88,7 +88,7 @@
     if (!guideLayer || !pointerPosition) {
       return;
     }
-    const root = guideLayer.shadowRoot;
+    const root = guideLayer.root;
     const container = root.querySelector(".guide");
     const line = lineAtPointer();
     const bandHeight = Math.min(Math.max(line?.height ?? lineHeightOf(pointerTarget) * 1.15, 20), 90);
@@ -111,7 +111,7 @@
   }
 
   function handlePointerLeave() {
-    guideLayer?.shadowRoot.querySelector(".guide").classList.add("hidden");
+    guideLayer?.root.querySelector(".guide").classList.add("hidden");
   }
 
   AdaptiFlow.modules.readingGuide = {
@@ -121,11 +121,11 @@
         const container = document.createElement("div");
         container.className = "guide hidden";
         container.innerHTML = '<div class="shade top-shade"></div><div class="band"></div><div class="shade bottom-shade"></div>';
-        guideLayer.shadowRoot.append(container);
+        guideLayer.root.append(container);
         document.addEventListener("pointermove", handlePointerMove, { passive: true });
         document.documentElement.addEventListener("pointerleave", handlePointerLeave);
       }
-      const container = guideLayer.shadowRoot.querySelector(".guide");
+      const container = guideLayer.root.querySelector(".guide");
       container.classList.toggle("mask", Boolean(options.mask));
       container.classList.toggle("ruler", Boolean(options.ruler) && !options.mask);
       render();

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AdaptiFlow — браузър разширение за достъпен интернет</title>
+  <meta name="description" content="AdaptiFlow е браузър разширение, което променя всеки сайт според това как виждаш, четеш и се концентрираш.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&family=Unbounded:wght@500;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Към съдържанието</a>
+
+  <header class="site-header">
+    <a class="logo" href="#main">AdaptiFlow</a>
+    <nav class="navigation" aria-label="Основно меню">
+      <a href="#install">Инсталация</a>
+      <a href="#how-it-works">Как работи</a>
+      <a href="#conditions">Състояния</a>
+      <a class="button button-primary" href="adaptiflow-extension.zip" download>Изтегли</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-text">
+        <p class="hero-label">Създадено на LiberHack 2026</p>
+        <h1 id="hero-title">Всеки сайт, пригоден към твоите очи и внимание.</h1>
+        <p class="hero-description">AdaptiFlow е безплатно разширение за Chrome, Edge и Brave. Избираш какво ти пречи при четене, а то променя цветовете, светлината, движението и текста на всяка страница, която отвориш.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="adaptiflow-extension.zip" download>Изтегли разширението</a>
+          <a class="button button-secondary" href="#install">Как се инсталира</a>
+        </div>
+      </div>
+
+      <figure class="specimen" aria-label="Един и същ ред текст с различни настройки на AdaptiFlow">
+        <div class="specimen-row">
+          <span class="specimen-name">Без промени</span>
+          <p class="specimen-line specimen-original">Всеки сайт може да се чете по-лесно.</p>
+        </div>
+        <div class="specimen-row">
+          <span class="specimen-name">Дислексия</span>
+          <p class="specimen-line specimen-dyslexia">Всеки сайт може да се чете по-лесно.</p>
+        </div>
+        <div class="specimen-row">
+          <span class="specimen-name">Висок контраст</span>
+          <p class="specimen-line specimen-contrast">Всеки сайт може да се чете по-лесно.</p>
+        </div>
+        <div class="specimen-row">
+          <span class="specimen-name">Топъл филтър</span>
+          <p class="specimen-line specimen-warm">Всеки сайт може да се чете по-лесно.</p>
+        </div>
+        <div class="specimen-row">
+          <span class="specimen-name">Фокус</span>
+          <p class="specimen-line specimen-focus">Всеки сайт <mark>може да се чете</mark> по-лесно.</p>
+        </div>
+      </figure>
+    </section>
+
+    <section class="install" id="install" aria-labelledby="install-title">
+      <div class="install-introduction">
+        <h2 id="install-title">Изтегли и инсталирай</h2>
+        <p>AdaptiFlow още не е в Chrome Web Store, затова се добавя ръчно. Отнема около минута.</p>
+        <a class="button button-primary" href="adaptiflow-extension.zip" download>Изтегли AdaptiFlow (.zip)</a>
+        <p class="install-version">Безплатно. Без регистрация. Версия 0.7.0 за Chrome, Edge и Brave.</p>
+      </div>
+      <ol class="install-list">
+        <li>Изтегли <code>adaptiflow-extension.zip</code> и го разархивирай в папка, която няма да триеш.</li>
+        <li>Отвори <code>chrome://extensions</code> в Chrome или Brave, или <code>edge://extensions</code> в Edge.</li>
+        <li>Включи <strong>Developer mode</strong> горе вдясно.</li>
+        <li>Натисни <strong>Load unpacked</strong> и избери папката <code>AdaptiFlow</code>, в която е файлът <code>manifest.json</code>.</li>
+        <li>Натисни иконата с пъзел в лентата и закачи AdaptiFlow, за да е винаги под ръка.</li>
+      </ol>
+    </section>
+
+    <section class="how-it-works" id="how-it-works" aria-labelledby="how-it-works-title">
+      <h2 id="how-it-works-title">Как работи</h2>
+      <ol class="step-list">
+        <li>
+          <h3>Отваряш менюто</h3>
+          <p>Натискаш иконата на AdaptiFlow в лентата на браузъра.</p>
+        </li>
+        <li>
+          <h3>Включваш каквото ти трябва</h3>
+          <p>Една настройка или няколко заедно. Страницата се променя веднага.</p>
+        </li>
+        <li>
+          <h3>Сърфираш както обикновено</h3>
+          <p>Изборът ти се запазва и важи за всеки сайт, докато не го смениш.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="problem" aria-labelledby="problem-title">
+      <h2 id="problem-title">Повечето сайтове са направени за хора, които виждат добре и не се разсейват.</h2>
+      <div class="problem-text">
+        <p>Бледосив текст на бял фон. Червено и зелено, които означават различни неща. Банери, които мигат, и видеа, които тръгват сами. За много хора това не е просто неудобство, а причина да затворят страницата.</p>
+        <p class="problem-fact">Около 1,3 милиарда души, или 1 на всеки 6, живеят със значимо увреждане.</p>
+        <p class="problem-source">Световна здравна организация, 2023</p>
+      </div>
+    </section>
+
+    <section class="conditions" id="conditions" aria-labelledby="conditions-title">
+      <header class="conditions-header">
+        <h2 id="conditions-title">Какво поддържа AdaptiFlow</h2>
+        <p>Можеш да включиш няколко настройки едновременно. Промените важат само за теб. Самият сайт остава същият.</p>
+      </header>
+
+      <section class="condition-group" aria-labelledby="group-color">
+        <h3 class="group-title" id="group-color"><span class="group-number">01</span>Цветово зрение</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>Протанопия и протаномалия</h4>
+            <p class="condition-problem">Тъмните червени изглеждат почти черни и се бъркат със зелените.</p>
+            <p class="condition-solution">Червените тонове се изместват към оранжево, жълто и синьо и стават по-светли, за да се различават ясно от зелените.</p>
+          </li>
+          <li class="condition">
+            <h4>Деутеранопия и деутераномалия</h4>
+            <p class="condition-problem">Средните зелени и червени се сливат в един неутрален тон.</p>
+            <p class="condition-solution">Зелените се изместват към циан, червените към оранжево и маджента, а границата между тях получава силен контраст.</p>
+          </li>
+          <li class="condition">
+            <h4>Тританопия и тританомалия</h4>
+            <p class="condition-problem">Синьото се бърка със зеленото, а жълтото с виолетовото.</p>
+            <p class="condition-solution">Сините стават ярко тюркоазени, жълтите отиват към розово и червено-оранжево, а сините елементи изпъкват на белия фон.</p>
+          </li>
+          <li class="condition">
+            <h4>Ахроматопсия</h4>
+            <p class="condition-problem">Пълна липса на цветно зрение. Цветовите филтри не помагат.</p>
+            <p class="condition-solution">Изчислява яркостта на всеки елемент и налага черно-бяла тема с висок контраст, така че текстът и бутоните да са ясно отделени.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="condition-group" aria-labelledby="group-light">
+        <h3 class="group-title" id="group-light"><span class="group-number">02</span>Светлина и движение</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>Фотофобия и хронична мигрена</h4>
+            <p class="condition-problem">Ярките бели екрани и синята светлина причиняват болка в очите и главоболие.</p>
+            <p class="condition-solution">Топъл кехлибарен филтър върху цялата страница и по-ниска яркост. Силата на двете се настройва с плъзгач.</p>
+          </li>
+          <li class="condition">
+            <h4>Фоточувствителна епилепсия и вестибуларни нарушения</h4>
+            <p class="condition-problem">Мигаща светлина, бързи анимации и паралакс могат да предизвикат пристъп, световъртеж или гадене.</p>
+            <p class="condition-solution">Спира анимациите, преходите и плавното превъртане. Видеата не тръгват сами, а анимираните GIF изображения замръзват. Докато гледаш видео, AdaptiFlow проверява всеки кадър за бързи проблясъци и рязко движение по правилата на WCAG. Ако ги открие, видеото продължава, но само мигащото място се показва плавно, без резки смени на светлото и тъмното. Останалата част от картината не се променя. Това намалява риска, но не замества съвета на лекар.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="condition-group" aria-labelledby="group-reading">
+        <h3 class="group-title" id="group-reading"><span class="group-number">03</span>Четене и зрение</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>Дислексия</h4>
+            <p class="condition-problem">Буквите и думите се сливат, а редовете лесно се губят.</p>
+            <p class="condition-solution">Регулируем размер на шрифта, разстояние между думите и редовете и линия, която води окото по текущия ред.</p>
+          </li>
+          <li class="condition">
+            <h4>Хемианопия</h4>
+            <p class="condition-problem">Загуба на половината зрително поле. Думите от едната страна на реда остават незабелязани.</p>
+            <p class="condition-solution">Подрежда текста в по-тясна колона към страната, която виждаш, и слага ясен знак в началото и края на всеки ред.</p>
+          </li>
+          <li class="condition">
+            <h4>Ниска контрастна чувствителност</h4>
+            <p class="condition-problem">Бледосивият текст на бял фон почти не се различава.</p>
+            <p class="condition-solution">Затъмнява бледия текст, докато контрастът стане достатъчен за четене, удебелява шрифта и очертава полетата и бутоните.</p>
+          </li>
+          <li class="condition">
+            <h4>Диплопия</h4>
+            <p class="condition-problem">Текстът изглежда двоен или застъпен и четенето е бавно и изморително.</p>
+            <p class="condition-solution">По-плътен шрифт, повече въздух между буквите и редовете и маска, която оставя видим само един ред наведнъж.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="condition-group" aria-labelledby="group-attention">
+        <h3 class="group-title" id="group-attention"><span class="group-number">04</span>Внимание и ADHD</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>Режим без разсейване</h4>
+            <p class="condition-solution">Скрива реклами, изскачащи прозорци, излишни менюта и анимации. Оставя само основното съдържание и спира заявките за известия, докато четеш.</p>
+          </li>
+          <li class="condition">
+            <h4>Осветяване по време на четене</h4>
+            <p class="condition-solution">Осветява едно изречение или абзац наведнъж, показва курсор за четене и върви заедно с гласовото четене.</p>
+          </li>
+          <li class="condition">
+            <h4>Текст на части</h4>
+            <p class="condition-solution">Показва по един абзац, разделя дългите статии на кратки части, които отваряш при нужда, и показва колко време ще отнеме четенето.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="condition-group" aria-labelledby="group-motor">
+        <h3 class="group-title" id="group-motor"><span class="group-number">05</span>Двигателни затруднения</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>По-големи бутони</h4>
+            <p class="condition-problem">Малките бутони, тесните връзки и полета се уцелват трудно при тремор или слаб контрол на ръката.</p>
+            <p class="condition-solution">Бутоните и полетата стават поне 44 или 56 пиксела, отметките се уголемяват, а връзките получават по-голяма зона за натискане.</p>
+          </li>
+          <li class="condition">
+            <h4>Навигация с клавиатурата</h4>
+            <p class="condition-problem">Много сайтове се ползват трудно без мишка, а избраният елемент почти не се вижда.</p>
+            <p class="condition-solution">Ясна жълто-черна рамка около избрания елемент. Alt + Shift + L показва номер до всеки бутон и връзка, а написаният номер го натиска. Alt + Shift + M отива направо на основния текст.</p>
+          </li>
+          <li class="condition">
+            <h4>Панел за управление</h4>
+            <p class="condition-problem">Превъртането, връщането назад и затварянето на изскачащи прозорци изискват точни движения.</p>
+            <p class="condition-solution">Плаващ панел с големи бутони: нагоре, надолу, следващ и предишен елемент, натискане, номера, към съдържанието, затваряне на прозорец, назад и напред.</p>
+          </li>
+          <li class="condition">
+            <h4>Гласови команди</h4>
+            <p class="condition-problem">За някои хора всяко натискане е трудно или болезнено.</p>
+            <p class="condition-solution">Команди на български или английски: „надолу“, „назад“, „номера“, „кликни пет“, „следващ“, „затвори“, „чети“, „търси …“, „отвори youtube“, „нов раздел“ и други. С гласа можеш да управляваш и самия AdaptiFlow: „включи дислексия“, „по-голям текст“, „изключи тъмна тема“. Командите могат да се спелуват буква по буква, например „н а д о л у“, а леко сбъркани думи също се разбират. Докато AdaptiFlow чете на глас, микрофонът не реагира на собственото четене. Микрофонът остава включен, когато минеш на друга страница. Изисква разрешение за микрофона и интернет връзка.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="condition-group" aria-labelledby="group-listening">
+        <h3 class="group-title" id="group-listening"><span class="group-number">06</span>Слушане и разбиране</h3>
+        <ul class="condition-list">
+          <li class="condition">
+            <h4>Четене на глас</h4>
+            <p class="condition-solution">Чете на глас само основния текст на страницата, без менюта и реклами, и осветява изречението, което се чете.</p>
+          </li>
+          <li class="condition">
+            <h4>Кратко резюме</h4>
+            <p class="condition-solution">Обобщава дълги статии в няколко ясни изречения, за да решиш дали искаш да прочетеш всичко.</p>
+          </li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>AdaptiFlow · LiberHack 2026</p>
+    <a href="#main">Нагоре</a>
+  </footer>
+</body>
+</html>

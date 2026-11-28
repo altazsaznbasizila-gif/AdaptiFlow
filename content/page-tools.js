@@ -49,6 +49,30 @@ button:focus-visible {
   outline-offset: 2px;
 }`;
 
+  const interfaceShadowRoots = new Set();
+  let interfacePreferenceCss = "";
+
+  function preferenceStyleFor(shadowRoot) {
+    let style = shadowRoot.querySelector("style[data-preferences]");
+    if (!style) {
+      style = document.createElement("style");
+      style.setAttribute("data-preferences", "");
+      shadowRoot.append(style);
+    }
+    return style;
+  }
+
+  function updateInterfacePreferences(features) {
+    interfacePreferenceCss = AdaptiFlowInterfaceStyle.build(features, { zoomSelector: ".panel" });
+    for (const shadowRoot of [...interfaceShadowRoots]) {
+      if (!shadowRoot.host.isConnected) {
+        interfaceShadowRoots.delete(shadowRoot);
+        continue;
+      }
+      preferenceStyleFor(shadowRoot).textContent = interfacePreferenceCss;
+    }
+  }
+
   function createInterfaceElement(name, cssText = "") {
     const host = document.createElement("adaptiflow-layer");
     host.setAttribute(interfaceAttribute, name);
@@ -56,7 +80,13 @@ button:focus-visible {
     const style = document.createElement("style");
     style.textContent = `${interfaceBaseCss}\n${cssText}`;
     shadowRoot.append(style);
-    return { host, shadowRoot };
+    preferenceStyleFor(shadowRoot).textContent = interfacePreferenceCss;
+    interfaceShadowRoots.add(shadowRoot);
+    const root = document.createElement("div");
+    root.setAttribute("data-adaptiflow-ui", "");
+    root.style.display = "contents";
+    shadowRoot.append(root);
+    return { host, root };
   }
 
   function createInterfaceLayer(name, cssText = "") {
@@ -156,44 +186,118 @@ button:focus-visible {
     return element.getClientRects().length > 0;
   }
 
-  function findMainContent() {
-    const scores = new Map();
-    for (const paragraph of document.querySelectorAll("p")) {
-      if (isInsideInterface(paragraph)) {
-        continue;
-      }
-      const length = paragraph.textContent.trim().length;
-      if (length < 40) {
-        continue;
-      }
-      const parent = paragraph.parentElement;
-      const grandparent = parent?.parentElement;
-      if (parent) {
-        scores.set(parent, (scores.get(parent) ?? 0) + length);
-      }
-      if (grandparent) {
-        scores.set(grandparent, (scores.get(grandparent) ?? 0) + length / 2);
-      }
-    }
-    let bestElement = null;
-    let bestScore = 0;
-    for (const [element, score] of scores) {
-      if (score > bestScore) {
-        bestElement = element;
-        bestScore = score;
-      }
-    }
-    if (bestElement) {
-      const semanticContainer = bestElement.closest("article, main, [role='main']");
-      if (semanticContainer && semanticContainer !== document.body && semanticContainer.textContent.length < bestElement.textContent.length * 3) {
-        return semanticContainer;
-      }
-      return bestElement === document.body ? null : bestElement;
-    }
-    return document.querySelector("article, main, [role='main']");
+  const contentCandidateSelector = "p, h1, h2, h3, h4, li, blockquote, pre, dd";
+  const boilerplateSelector = "nav, header, footer, aside, [role='navigation'], [role='banner'], [role='contentinfo'], [role='complementary']";
+  const semanticContainerSelector = "article, main, [role='main']";
+  const readingExclusionSelector = "nav, aside, footer, [role='navigation'], [role='tablist'], [role='menu'], [role='menubar'], [class*='toolbar' i], [class*='breadcrumb' i], .navbox, .reflist, .references, .mw-references-wrap, .infobox, .wikitable, .mw-editsection";
+  const tableInternalElements = new Set(["tbody", "thead", "tfoot", "tr", "td", "th", "caption", "colgroup", "col"]);
+  const skippedTextSelector = "script, style, noscript, template, sup.reference, .mw-editsection, [aria-hidden='true']";
+
+  function isBoilerplate(element) {
+    const boilerplate = element.closest(boilerplateSelector);
+    return Boolean(boilerplate) && !boilerplate.parentElement?.closest(semanticContainerSelector);
   }
 
-  function getTextBlocks(root) {
+  function includePageHeading(container, coverage) {
+    const heading = [...document.querySelectorAll("h1")].find((element) => isRendered(element) && !isInsideInterface(element));
+    if (!heading || container.contains(heading)) {
+      return container;
+    }
+    let ancestor = container.parentElement;
+    for (let level = 0; level < 4 && ancestor && ancestor !== document.body; level += 1) {
+      if (ancestor.contains(heading)) {
+        return (coverage.get(ancestor) ?? 0) <= (coverage.get(container) ?? 0) * 1.5 ? ancestor : container;
+      }
+      ancestor = ancestor.parentElement;
+    }
+    return container;
+  }
+
+  function escapeLayoutInternals(element) {
+    let current = element;
+    while (current && current !== document.body) {
+      const display = getComputedStyle(current).display;
+      if (tableInternalElements.has(current.localName) || display.startsWith("table-")) {
+        current = current.parentElement?.closest("table") ?? current.parentElement;
+      } else if (display === "contents" || display.startsWith("inline")) {
+        current = current.parentElement;
+      } else {
+        break;
+      }
+    }
+    return current === document.body ? null : current;
+  }
+
+  function isArticleLike(container) {
+    const root = findFlowRoot(container);
+    const paragraphs = [...root.children].filter((child) => child.localName === "p" && countWords(child.textContent) >= 12);
+    return paragraphs.length >= 3;
+  }
+
+  function findMainContent() {
+    const coverage = new Map();
+    let totalLength = 0;
+    for (const element of document.body?.querySelectorAll(contentCandidateSelector) ?? []) {
+      if (element.querySelector(contentCandidateSelector) || isInsideInterface(element) || isBoilerplate(element)) {
+        continue;
+      }
+      const length = element.textContent.trim().length;
+      if (length < 25 || !isRendered(element)) {
+        continue;
+      }
+      totalLength += length;
+      for (let ancestor = element.parentElement; ancestor && ancestor !== document.documentElement; ancestor = ancestor.parentElement) {
+        coverage.set(ancestor, (coverage.get(ancestor) ?? 0) + length);
+      }
+    }
+    if (totalLength < 200) {
+      return document.querySelector(semanticContainerSelector);
+    }
+    const candidates = [...coverage].filter(([, covered]) => covered >= totalLength * 0.6).map(([element]) => element);
+    let container = candidates.find((candidate) => !candidates.some((other) => other !== candidate && candidate.contains(other)));
+    if (!container || container === document.body) {
+      return document.querySelector("main, [role='main']");
+    }
+    const semanticContainer = container.closest(semanticContainerSelector);
+    if (semanticContainer && semanticContainer !== container && (coverage.get(semanticContainer) ?? 0) <= (coverage.get(container) ?? 0) * 1.5) {
+      container = semanticContainer;
+    }
+    return escapeLayoutInternals(includePageHeading(container, coverage));
+  }
+
+  const nonVisualElements = new Set(["script", "style", "noscript", "template", "link", "meta"]);
+
+  function visibleTextLength(element) {
+    return (element.innerText ?? element.textContent ?? "").trim().length;
+  }
+
+  function findFlowRoot(container) {
+    let root = container;
+    for (let level = 0; level < 8 && root; level += 1) {
+      const rootLength = visibleTextLength(root);
+      const dominantChild = [...root.children].find((child) =>
+        !nonVisualElements.has(child.localName) &&
+        !isInsideInterface(child) &&
+        visibleTextLength(child) >= rootLength * 0.8
+      );
+      if (!dominantChild || /^(p|ul|ol|dl|table|h[1-6]|blockquote|pre|figure)$/.test(dominantChild.localName)) {
+        break;
+      }
+      root = dominantChild;
+    }
+    return root;
+  }
+
+  function isShortLinkItem(element) {
+    if (element.localName !== "li") {
+      return false;
+    }
+    const links = element.querySelectorAll("a");
+    const text = element.textContent.trim();
+    return links.length === 1 && links[0].textContent.trim() === text && countWords(text) <= 4;
+  }
+
+  function getTextBlocks(root, options = {}) {
     if (!root) {
       return [];
     }
@@ -201,6 +305,7 @@ button:focus-visible {
       !isInsideInterface(element) &&
       !element.querySelector(textBlockSelector) &&
       element.textContent.trim().length > 0 &&
+      !(options.forReading && (element.closest(readingExclusionSelector) || isShortLinkItem(element) || element.localName === "td" || element.localName === "th")) &&
       isRendered(element)
     );
   }
@@ -226,8 +331,7 @@ button:focus-visible {
   function collectTextNodes(block) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
-        const parentName = node.parentElement?.localName;
-        if (parentName === "script" || parentName === "style" || parentName === "noscript" || isInsideInterface(node)) {
+        if (node.parentElement?.closest(skippedTextSelector) || isInsideInterface(node)) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
@@ -253,7 +357,7 @@ button:focus-visible {
 
   const sentenceCache = new WeakMap();
 
-  function getSentenceRanges(block) {
+  function getSentences(block) {
     const textNodes = collectTextNodes(block);
     if (textNodes.length === 0) {
       return [];
@@ -265,10 +369,10 @@ button:focus-visible {
       combinedText += node.data;
     }
     const cached = sentenceCache.get(block);
-    if (cached && cached.text === combinedText && cached.ranges.every((range) => block.contains(range.startContainer))) {
-      return cached.ranges;
+    if (cached && cached.text === combinedText && cached.sentences.every((sentence) => block.contains(sentence.range.startContainer))) {
+      return cached.sentences;
     }
-    const ranges = [];
+    const sentences = [];
     for (const segment of createSegmenter("sentence").segment(combinedText)) {
       const trimmed = segment.segment.trim();
       if (!trimmed) {
@@ -282,10 +386,14 @@ button:focus-visible {
       const range = document.createRange();
       range.setStart(startPoint.node, startPoint.offset);
       range.setEnd(endPoint.node, endPoint.offset);
-      ranges.push(range);
+      sentences.push({ range, text: trimmed.replace(/\s+/g, " ") });
     }
-    sentenceCache.set(block, { text: combinedText, ranges });
-    return ranges;
+    sentenceCache.set(block, { text: combinedText, sentences });
+    return sentences;
+  }
+
+  function getSentenceRanges(block) {
+    return getSentences(block).map((sentence) => sentence.range);
   }
 
   function caretPointAt(horizontal, vertical) {
@@ -370,6 +478,7 @@ button:focus-visible {
     interfaceSelector,
     textBlockSelector,
     createInterfaceElement,
+    updateInterfacePreferences,
     createInterfaceLayer,
     removeInterfaceElements,
     isInsideInterface,
@@ -380,12 +489,17 @@ button:focus-visible {
     createSegmenter,
     countWords,
     findMainContent,
+    findFlowRoot,
+    isArticleLike,
+    nonVisualElements,
     getTextBlocks,
     findTextBlock,
+    getSentences,
     getSentenceRanges,
     caretPointAt,
     scrollRangeIntoView,
     isTypingTarget,
+    isRendered,
     parseColor,
     relativeLuminance,
     contrastRatio,

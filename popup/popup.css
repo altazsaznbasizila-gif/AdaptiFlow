@@ -10,8 +10,15 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
 body {
   width: 370px;
+  max-width: 100%;
   margin: 0;
   background: var(--color-background);
   color: var(--color-text);
@@ -77,13 +84,16 @@ p {
 }
 
 .popup-main {
-  max-height: 470px;
-  overflow-y: auto;
+  min-width: 0;
 }
 
 .group {
   padding: 14px 16px 6px;
   border-bottom: 3px solid var(--color-text);
+}
+
+.group:last-child {
+  border-bottom: 0;
 }
 
 .group h2 {
@@ -164,6 +174,7 @@ p {
 .option {
   display: grid;
   gap: 4px;
+  min-width: 0;
   font-size: 13px;
 }
 
@@ -190,6 +201,8 @@ p {
 }
 
 .option select {
+  width: 100%;
+  min-width: 0;
   font: inherit;
   padding: 5px 6px;
   border: 2px solid var(--color-text);
@@ -267,9 +280,21 @@ p {
 }
 
 .popup-footer {
-  padding: 10px 16px 14px;
+  position: sticky;
+  bottom: 0;
+  padding: 10px 16px 12px;
+  background: var(--color-background);
+  border-top: 3px solid var(--color-text);
 }
 
 .popup-footer .button {
   width: 100%;
+}
+
+.feature-options > .button {
+  justify-self: start;
+}
+
+.feature-options > .button[hidden] {
+  display: none;
 }

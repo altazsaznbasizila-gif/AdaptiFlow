@@ -16,6 +16,55 @@ const outputFormats = {
 
 let activeTab = null;
 
+const preferenceStyle = document.createElement("style");
+document.head.append(preferenceStyle);
+
+function popupPreferenceCss(features) {
+  const rules = [AdaptiFlowInterfaceStyle.build(features, { zoomSelector: null })];
+  const filters = [];
+  if (features.colorVision.enabled && features.colorVision.type === "achromatopsia") {
+    filters.push("grayscale(1) contrast(1.15)");
+  } else if (features.colorVision.enabled) {
+    const values = AdaptiFlowColorMatrices.valuesFor(features.colorVision.type, features.colorVision.strength);
+    if (values) {
+      AdaptiFlowColorMatrices.ensureFilterDefinition(document, "popup-color-correction", values, "data-popup-filter");
+      filters.push("url(#popup-color-correction)");
+    }
+  }
+  if (features.lightSensitivity.enabled) {
+    if (features.lightSensitivity.brightness < 100) {
+      filters.push(`brightness(${features.lightSensitivity.brightness / 100})`);
+    }
+    rules.push(`
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background: rgba(255, 180, 100, ${features.lightSensitivity.tint / 100});
+}`);
+    if (features.lightSensitivity.darkTheme) {
+      rules.push(`
+:root {
+  --color-background: #1e1d1a;
+  --color-surface: #2d2a25;
+  --color-text: #f1ebe0;
+  --color-accent: #e07a45;
+}`);
+    }
+  }
+  if (filters.length > 0) {
+    rules.push(`html { filter: ${filters.join(" ")}; }`);
+  }
+  if (features.dyslexia.enabled && features.dyslexia.fontScale !== 100) {
+    const scale = features.dyslexia.fontScale / 100;
+    rules.push(`body { zoom: ${scale}; width: calc(370px / ${scale}); }`);
+  }
+  return rules.join("\n");
+}
+
 function splitPath(path) {
   const [featureName, optionName] = path.split(".");
   return { featureName, optionName };
@@ -65,6 +114,10 @@ function renderFeatures(features) {
     feature.classList.toggle("is-enabled", Boolean(features[feature.dataset.feature]?.enabled));
   }
   updateConditionalOptions(features);
+  preferenceStyle.textContent = popupPreferenceCss(features);
+  if (!(features.colorVision.enabled && features.colorVision.type !== "achromatopsia")) {
+    document.querySelector("svg[data-popup-filter]")?.remove();
+  }
 }
 
 async function renderSiteSwitch(disabledSites) {
@@ -136,6 +189,29 @@ readAloudToggle.addEventListener("click", async () => {
 
 readAloudStop.addEventListener("click", async () => {
   renderReadAloudStatus(await sendToPage({ type: "readAloud", action: "stop" }));
+});
+
+async function startVoiceOnStartPage() {
+  const response = await chrome.runtime.sendMessage({ type: "startVoiceOnStartPage", tabIdentifier: activeTab.id });
+  if (response?.started) {
+    window.close();
+  }
+}
+
+document.getElementById("voice-toggle").addEventListener("click", async () => {
+  if (!activeTab?.id) {
+    return;
+  }
+  if (!AdaptiFlowSettings.isWebUrl(activeTab.url)) {
+    await startVoiceOnStartPage();
+    return;
+  }
+  try {
+    const response = await chrome.tabs.sendMessage(activeTab.id, { type: "toggleVoiceCommands" });
+    document.getElementById("voice-toggle").textContent = response?.listening ? "Изключи микрофона" : "Включи микрофона";
+  } catch {
+    await startVoiceOnStartPage();
+  }
 });
 
 summaryButton.addEventListener("click", async () => {

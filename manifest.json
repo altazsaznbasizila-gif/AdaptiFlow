@@ -1,36 +1,55 @@
 {
   "manifest_version": 3,
   "name": "AdaptiFlow",
-  "version": "0.4.0",
+  "version": "0.7.0",
   "description": "Пригажда сайтовете за хора с особености на зрението, четенето и вниманието.",
-  "permissions": ["storage", "scripting", "tts"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": [
+    "storage",
+    "scripting",
+    "tts"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
       "js": [
         "shared/log.js",
         "shared/settings.js",
+        "shared/color-matrices.js",
+        "shared/interface-style.js",
         "content/page-tools.js",
         "content/color-vision.js",
         "content/light-sensitivity.js",
         "content/media-guard.js",
+        "content/video-flash-guard.js",
         "content/contrast-enforcer.js",
         "content/reading-guide.js",
         "content/reading-highlight.js",
         "content/article-layout.js",
         "content/read-aloud.js",
         "content/summary.js",
+        "content/motor-assist.js",
+        "content/voice-commands.js",
         "content/controller.js"
       ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["content/notification-guard.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content/page-world-guard.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     }
@@ -47,6 +66,18 @@
         "default": "Alt+Shift+S"
       },
       "description": "Покажи резюме на страницата"
+    },
+    "toggle-number-hints": {
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      },
+      "description": "Покажи или скрий номерата на бутоните и връзките"
+    },
+    "toggle-voice-commands": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "Включи или изключи гласовите команди"
     }
   },
   "icons": {

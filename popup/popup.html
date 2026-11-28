@@ -27,10 +27,10 @@
           <label class="option">
             <span>Вид</span>
             <select data-setting="colorVision.type">
-              <option value="protanopia">Протанопия и протаномалия (червено)</option>
-              <option value="deuteranopia">Деутеранопия и деутераномалия (зелено)</option>
-              <option value="tritanopia">Тританопия и тританомалия (синьо и жълто)</option>
-              <option value="achromatopsia">Ахроматопсия (без цветове)</option>
+              <option value="protanopia">Червено (протанопия)</option>
+              <option value="deuteranopia">Зелено (деутеранопия)</option>
+              <option value="tritanopia">Синьо и жълто (тританопия)</option>
+              <option value="achromatopsia">Без цветове (ахроматопсия)</option>
             </select>
           </label>
           <label class="option" data-hidden-when="colorVision.type=achromatopsia">
@@ -81,6 +81,18 @@
             <input type="checkbox" data-setting="motionReduction.freezeAnimations">
             <span>Замразявай GIF изображения и анимации</span>
           </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motionReduction.flashProtection">
+            <span>Защита от проблясъци във видеата</span>
+          </label>
+          <label class="option" data-hidden-when="motionReduction.flashProtection=false">
+            <span>При опасни проблясъци</span>
+            <select data-setting="motionReduction.flashReaction">
+              <option value="smooth">Изглади само мигащата част</option>
+              <option value="pause">Спри видеото</option>
+            </select>
+          </label>
+          <p class="option-note">Защитата намалява риска, но не е гаранция. Следвай съветите на лекаря си. Видеото продължава да върви, а само мигащото място се показва плавно, без резки смени на светлото и тъмното. Защитени видеа (Netflix и подобни) не могат да се проверяват и получават леко намален контраст през цялото време.</p>
         </fieldset>
       </article>
     </section>
@@ -223,6 +235,51 @@
       </article>
     </section>
 
+    <section class="group" aria-labelledby="group-motor">
+      <h2 id="group-motor">Двигателни затруднения</h2>
+      <article class="feature" data-feature="motorAssist">
+        <label class="feature-switch">
+          <input type="checkbox" data-setting="motorAssist.enabled">
+          <span>Улеснено управление</span>
+        </label>
+        <fieldset class="feature-options">
+          <legend class="visually-hidden">Настройки за двигателни затруднения</legend>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motorAssist.largerTargets">
+            <span>По-големи бутони и полета</span>
+          </label>
+          <label class="option" data-hidden-when="motorAssist.largerTargets=false">
+            <span>Размер</span>
+            <select data-setting="motorAssist.targetSize" data-value-type="number">
+              <option value="44">Големи (44 px)</option>
+              <option value="56">Много големи (56 px)</option>
+            </select>
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motorAssist.keyboardHelp">
+            <span>Навигация с клавиатурата</span>
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motorAssist.controlPanel">
+            <span>Панел с големи бутони на страницата</span>
+          </label>
+          <label class="option option-inline">
+            <input type="checkbox" data-setting="motorAssist.voiceCommands">
+            <span>Гласови команди</span>
+          </label>
+          <label class="option" data-hidden-when="motorAssist.voiceCommands=false">
+            <span>Език на гласовите команди и панела</span>
+            <select data-setting="motorAssist.voiceLanguage">
+              <option value="bg">Български</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <button type="button" class="button button-primary" id="voice-toggle" data-hidden-when="motorAssist.voiceCommands=false">Включи микрофона</button>
+          <p class="option-note">Alt + Shift + L показва номер на всеки бутон и връзка. Напиши или кажи номера, за да го натиснеш. Alt + Shift + M отива на основния текст. Alt + Shift + V включва микрофона. На началната страница на браузъра отваря Google и започва да слуша. Микрофонът остава включен, когато минеш на друга страница в същия раздел. Командите могат да се кажат и буква по буква, например „н а д о л у“.</p>
+        </fieldset>
+      </article>
+    </section>
+
     <section class="group" aria-labelledby="group-listening">
       <h2 id="group-listening">Слушане и разбиране</h2>
       <article class="feature feature-actions">
@@ -253,6 +310,8 @@
 
   <script src="../shared/log.js"></script>
   <script src="../shared/settings.js"></script>
+  <script src="../shared/color-matrices.js"></script>
+  <script src="../shared/interface-style.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

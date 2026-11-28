@@ -3,7 +3,8 @@
   const readableTextSelector = `:where(body, p, li, dd, dt, td, th, blockquote, figcaption, caption, label, summary, h1, h2, h3, h4, h5, h6, a, button, input, textarea, select, span, div, article, section, main)${iconExclusion}`;
   const bodyTextList = "p, li, dd, dt, td, th, blockquote, figcaption, label";
   const textBlockList = "p, li, dd, dt, blockquote, figcaption, td, th, h1, h2, h3, h4, h5, h6, label";
-  const outermostTextBlockSelector = `:where(${textBlockList}):not(:where(${textBlockList}) *)`;
+  const ownInterfaceExclusion = ":not([data-adaptiflow-ui] *)";
+  const outermostTextBlockSelector = `:where(${textBlockList}):not(:where(${textBlockList}) *)${ownInterfaceExclusion}`;
   const readableFontFamily = 'Verdana, Tahoma, "Segoe UI", Arial, sans-serif';
 
   function buildMotionReductionCss() {
@@ -57,7 +58,7 @@ ${readableTextSelector} {
 
   function buildHemianopiaCss(options) {
     const textOnLeft = options.seeingSide === "left";
-    const blockSelector = ":where(p, blockquote, dd, figcaption, :where(article, main, [role=\"main\"]) li):not(:where(p, blockquote, dd, figcaption, li) *)";
+    const blockSelector = `:where(p, blockquote, dd, figcaption, :where(article, main, [role="main"]) li):not(:where(p, blockquote, dd, figcaption, li) *)${ownInterfaceExclusion}`;
     return `
 ${blockSelector} {
   max-width: ${options.columnWidth}ch !important;
@@ -106,19 +107,81 @@ html[data-adaptiflow-quiet] body *:not([data-adaptiflow-main], [data-adaptiflow-
   display: none !important;
 }
 
-html[data-adaptiflow-quiet] [data-adaptiflow-main] :where(aside, iframe, ins, [class*="advert" i], [id*="advert" i], [class*="sponsor" i], [class*="newsletter" i], [class*="share" i], [class*="social" i], [class*="popup" i], [class*="modal" i]) {
+html[data-adaptiflow-quiet] [data-adaptiflow-main] :where(aside, iframe, ins, [class*="advert" i], [id*="advert" i], [class*="sponsor" i], [class*="newsletter" i], [class*="share" i], [class*="social" i], [class*="popup" i], [class*="modal" i]):not(:has(p, h1, h2, h3, [data-adaptiflow-main])) {
   display: none !important;
 }
 
-html[data-adaptiflow-quiet] [data-adaptiflow-main] {
-  max-width: 75ch !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+html[data-adaptiflow-quiet] body,
+html[data-adaptiflow-quiet] body :has([data-adaptiflow-main]) {
+  display: block !important;
+  position: static !important;
   float: none !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+
+html[data-adaptiflow-quiet] [data-adaptiflow-main] {
+  position: static !important;
+  float: none !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin: 24px auto !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+}
+
+html[data-adaptiflow-quiet] [data-adaptiflow-main][data-adaptiflow-article] {
+  max-width: 80ch !important;
 }
 
 html[data-adaptiflow-quiet], html[data-adaptiflow-quiet] body {
   overflow: auto !important;
+}`;
+  }
+
+  function buildLargerTargetsCss(options) {
+    const size = options.targetSize;
+    return `
+button, [role="button"], input[type="button"], input[type="submit"], input[type="reset"], select, summary {
+  min-height: ${size}px !important;
+  min-width: ${size}px !important;
+}
+
+input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="tel"], textarea {
+  min-height: ${size}px !important;
+  font-size: max(1em, 16px) !important;
+}
+
+input[type="checkbox"], input[type="radio"] {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+a {
+  padding-top: 0.2em !important;
+  padding-bottom: 0.2em !important;
+}`;
+  }
+
+  function buildKeyboardHelpCss() {
+    return `
+html {
+  scroll-padding-top: 25vh !important;
+  scroll-padding-bottom: 25vh !important;
+}
+
+:focus {
+  outline: 4px solid #ffbf47 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 8px #1b1a17 !important;
 }`;
   }
 
@@ -152,6 +215,16 @@ html[data-adaptiflow-quiet], html[data-adaptiflow-quiet] body {
       name: "lowContrast",
       isActive: (features) => features.lowContrast.enabled,
       build: () => buildLowContrastTextCss()
+    },
+    {
+      name: "largerTargets",
+      isActive: (features) => features.motorAssist.enabled && features.motorAssist.largerTargets,
+      build: (features) => buildLargerTargetsCss(features.motorAssist)
+    },
+    {
+      name: "keyboardHelp",
+      isActive: (features) => features.motorAssist.enabled && features.motorAssist.keyboardHelp,
+      build: () => buildKeyboardHelpCss()
     },
     {
       name: "distractionFree",

@@ -69,7 +69,7 @@
   }
 
   function allUnits() {
-    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body);
+    const blocks = AdaptiFlow.getTextBlocks(AdaptiFlow.findMainContent() ?? document.body, { forReading: true });
     if (currentOptions.unit === "paragraph") {
       return blocks.map(paragraphRange);
     }

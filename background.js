@@ -84,6 +84,37 @@ async function injectContentScriptsIntoOpenTabs() {
   }
 }
 
+const voiceActiveKey = "voiceActive";
+const voiceStartPageUrl = "https://www.google.com/";
+
+async function isVoiceActive() {
+  const stored = await chrome.storage.session.get(voiceActiveKey);
+  return Boolean(stored[voiceActiveKey]);
+}
+
+async function setVoiceActive(isActive) {
+  await chrome.storage.session.set({ [voiceActiveKey]: Boolean(isActive) });
+}
+
+async function voiceCommandsAllowed() {
+  const { features } = await AdaptiFlowSettings.readState();
+  return features.motorAssist.enabled && features.motorAssist.voiceCommands;
+}
+
+async function startVoiceOnStartPage(tabIdentifier) {
+  if (!(await voiceCommandsAllowed())) {
+    return false;
+  }
+  await setVoiceActive(true);
+  await chrome.tabs.update(tabIdentifier, { url: voiceStartPageUrl });
+  return true;
+}
+
+async function openVoiceTab(besideTab) {
+  await setVoiceActive(true);
+  await chrome.tabs.create({ url: voiceStartPageUrl, index: besideTab ? besideTab.index + 1 : undefined });
+}
+
 function speakForTab(tabIdentifier, message, useLanguage = true) {
   chrome.tts.speak(message.text, {
     lang: useLanguage ? message.language : undefined,
@@ -160,6 +191,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     speakForTab(tabIdentifier, message);
     return false;
   }
+  if (message?.type === "voiceListeningChanged") {
+    setVoiceActive(message.listening);
+    return false;
+  }
+  if (message?.type === "voiceShouldListen") {
+    isVoiceActive().then((active) => sendResponse({ listening: active }));
+    return true;
+  }
+  if (message?.type === "openVoiceTab") {
+    openVoiceTab(sender.tab).then(() => sendResponse({ opened: true }));
+    return true;
+  }
+  if (message?.type === "startVoiceOnStartPage" && Number.isInteger(message.tabIdentifier)) {
+    startVoiceOnStartPage(message.tabIdentifier).then((started) => sendResponse({ started }));
+    return true;
+  }
   if (message?.type === "speechControl") {
     controlSpeech(message.action);
     return false;
@@ -174,9 +221,19 @@ chrome.commands.onCommand.addListener(async (command) => {
   }
   const messages = {
     "toggle-read-aloud": { type: "readAloud", action: "toggle" },
-    "show-summary": { type: "showSummary" }
+    "show-summary": { type: "showSummary" },
+    "toggle-number-hints": { type: "toggleNumberHints" },
+    "toggle-voice-commands": { type: "toggleVoiceCommands" }
   };
+  if (command === "toggle-voice-commands" && !AdaptiFlowSettings.isWebUrl(tab.url)) {
+    await startVoiceOnStartPage(tab.id);
+    return;
+  }
   if (messages[command]) {
-    chrome.tabs.sendMessage(tab.id, messages[command]).catch(() => {});
+    chrome.tabs.sendMessage(tab.id, messages[command]).catch(() => {
+      if (command === "toggle-voice-commands") {
+        startVoiceOnStartPage(tab.id);
+      }
+    });
   }
 });
