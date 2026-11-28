@@ -13,16 +13,10 @@ const AdaptiFlowProfiles = {
     }
   },
 
-  "high-contrast": {
-    name: "High Contrast",
+  "light-sensitivity": {
+    name: "Light Sensitivity (Photophobia)",
     modules: {
-      highContrast: {}
-    }
-  },
-
-  "motion-sensitive": {
-    name: "Reduce Motion",
-    modules: {
+      lightSensitivity: { brightness: 0.75, warmth: 0.2 },
       reduceMotion: {}
     }
   }

@@ -104,9 +104,9 @@ AdaptiFlowStorage.onChange((changes) => {
   }
 });
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete") {
-    af_clearLastCssForTab(tabId);
+    await af_clearLastCssForTab(tabId);
     af_applyToTab(tabId, tab.url);
   }
 });

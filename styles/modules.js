@@ -14,31 +14,28 @@ const AdaptiFlowModules = {
     }
   },
 
-  highContrast: {
-    getCss() {
-      return `
-        html, html *:not(img):not(svg):not(video):not(canvas) {
-          background-color: #ffffff !important;
-          color: #000000 !important;
-        }
-        a, a * {
-          color: #0000EE !important;
-        }
-      `;
-    }
-  },
-
   reduceMotion: {
-    getCss() {
-      return `
-        *, *::before, *::after {
-          animation-duration: 0.001ms !important;
-          animation-iteration-count: 1 !important;
-          transition-duration: 0.001ms !important;
-          scroll-behavior: auto !important;
-        }
-      `;
-    }
-  }
+      getCss() {
+        return `
+          *, *::before, *::after {
+            animation-duration: 0.001ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important;
+            scroll-behavior: auto !important;
+          }
+        `;
+      }
+    },
 
+    lightSensitivity: {
+      getCss(settings) {
+        const brightness = settings.brightness ?? 0.8;
+        const warmth = settings.warmth ?? 0.15;
+        return `
+          html {
+            filter: brightness(${brightness}) sepia(${warmth}) !important;
+          }
+        `;
+      }
+    }
 };

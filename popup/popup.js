@@ -41,7 +41,6 @@ async function af_renderSiteToggle() {
   const hostname = await af_getCurrentTabHostname();
 
   if (!hostname) {
-    // chrome:// pages, the extension's own popup, etc. — nothing to toggle
     checkbox.disabled = true;
     label.textContent = "Not available on this page";
     return;
