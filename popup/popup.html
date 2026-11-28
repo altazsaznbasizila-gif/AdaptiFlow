@@ -10,7 +10,14 @@
   <p>Choose a profile for this browser:</p>
   <div id="profile-list"></div>
 
-  <!-- Loaded in order: storage helpers, then profile data, then the popup logic -->
+  <hr />
+
+  <label class="site-toggle">
+    <input type="checkbox" id="site-disable-checkbox" />
+    <span id="site-disable-label">Disable on this site</span>
+  </label>
+
+  <script src="../lib/log.js"></script>
   <script src="../lib/storage.js"></script>
   <script src="../profiles.js"></script>
   <script src="popup.js"></script>

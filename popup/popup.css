@@ -1,6 +1,6 @@
 body {
   font-family: system-ui, sans-serif;
-  width: 220px;
+  width: 240px;
   padding: 12px;
 }
 
@@ -42,7 +42,27 @@ p {
   font-weight: 600;
 }
 
-.profile-button:focus-visible {
+.profile-button:focus-visible,
+.site-toggle input:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin: 12px 0;
+}
+
+.site-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.site-toggle input {
+  width: 16px;
+  height: 16px;
 }

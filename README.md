@@ -1,71 +1,109 @@
-# AdaptiFlow — MVP
+# AdaptiFlow — v0.2.0 (backend overhaul)
 
-## What's in this MVP (on purpose, nothing more)
+## What changed from the MVP, and why
 
-- 3 modules: dyslexia font, high contrast, reduce motion
-- 4 profiles: Off, Dyslexia, High Contrast, Reduce Motion
-- A popup with one button per profile
-- No background.js, no options page, no custom fonts, no SVG filters yet
+The MVP had a content script running inside every page, directly
+manipulating the DOM. This version removes that entirely. Since all
+3 current modules are pure CSS, `background.js` now applies styles
+from the outside using `chrome.scripting.insertCSS()` — which fixes
+several reliability problems at once:
 
-This is the smallest version that proves the full loop works:
-popup writes storage -> content script reacts -> page visibly changes.
-Everything else from the bigger architecture plan gets added on top of
-this once it's confirmed working.
+- The page's own JavaScript can no longer see or strip our styling
+  (a `<style>` tag in the DOM could be found and removed; an
+  `insertCSS` call cannot)
+- Styling survives single-page-app re-renders automatically, since
+  it's a live stylesheet, not a one-time DOM edit
+- One place (`background.js`) now owns all enforcement, instead of
+  logic being split between a content script and the popup
 
-## How to load it in Chrome / Edge
+Folder changes:
+- `content/` is gone (`content.js`, `modules.js`, `base.css`)
+- `styles/modules.js` replaces it — same idea as the old `modules.js`,
+  but each module now returns a CSS **string** instead of directly
+  manipulating the DOM (it has to: this file runs inside the
+  background service worker, which has no `document`/`window` at all)
+- `lib/log.js` is new — a one-line-per-call shared logger
+- `lib/storage.js` now stores everything in `chrome.storage.local`
+  (not `sync`), and tracks a `schemaVersion` + a `disabledSites` list
 
-1. Open `chrome://extensions`
-2. Turn on "Developer mode" (top right toggle)
-3. Click "Load unpacked"
-4. Select the `adaptiflow` folder (the one with `manifest.json` in it)
-5. Pin the extension icon to your toolbar if you want quick access
+## New: per-site kill switch
 
-## How to test it
+Below the profile buttons in the popup there's now a checkbox:
+**"Disable on [current site]"**. This exists because any tool that
+rewrites arbitrary CSS on arbitrary sites WILL eventually collide with
+something — a slider that needs its transition to actually function,
+a canvas app that breaks under forced contrast. For a tool meant for
+disabled users specifically, an unreachable escape hatch would be a
+real problem, not just an annoyance — so this is one click, always
+visible, no digging through settings.
 
-1. Open any normal website in a new tab (e.g. a news site or Wikipedia)
-2. Click the AdaptiFlow icon in the toolbar
-3. Click "Dyslexia" — the open tab's font/spacing should change almost
-   instantly
-4. Click "High Contrast" — colors should flip to black-on-white
-5. Click "Off" — the page should go back to normal
+## How to test the reliability fixes specifically
 
-If nothing happens on click:
-- Make sure you reloaded the tab AFTER loading the extension (the content
-  script only injects on page load, so tabs opened before you loaded the
-  extension won't have it yet)
-- Open DevTools (F12) -> Console on that tab, check for red errors
-- Check `chrome://extensions` for a red "Errors" button on the extension card
+1. **Icon fonts**: turn on "Dyslexia" on a site that uses icon fonts
+   (most sites with a hamburger menu or social icons — e.g. many news
+   sites). Icons should mostly stay intact instead of turning into
+   random letters/boxes. Not perfect on every site, but much better
+   than before.
+2. **SPA navigation**: turn on "High Contrast", then navigate around a
+   single-page app (Twitter/X, YouTube, Gmail) without a full page
+   reload. Styling should persist on newly-loaded content without you
+   doing anything.
+3. **Page can't remove it**: open DevTools Elements panel while a
+   profile is active — you won't find an AdaptiFlow `<style>` tag in
+   the DOM anymore, because the CSS isn't a DOM node at all.
+4. **Kill switch**: turn on any profile, then check "Disable on this
+   site". That site should revert to normal immediately, while other
+   open tabs keep the profile applied.
+5. **Error isolation**: temporarily break one module on purpose (e.g.
+   add `undefinedVariable` inside `dyslexiaFont.getCss` in
+   `styles/modules.js`), reload the extension, pick a profile that
+   uses it. Check the service worker console (see below) — you should
+   see an error logged for that one module, while any other active
+   module in the same profile still applies normally.
 
-## When you change code
+## How to see background.js's console output
 
-Every time you edit a file:
+Content script `console.log`s show up in a page's own DevTools, but
+`background.js` is a service worker — its logs live elsewhere:
+
 1. Go to `chrome://extensions`
-2. Click the refresh icon on the AdaptiFlow card
-3. Refresh any open tab you're testing on (content scripts don't
-   auto-reinject into already-open tabs)
+2. Find AdaptiFlow, click **"service worker"** (a blue link on the card)
+3. This opens a dedicated DevTools window for `background.js` — all
+   `AdaptiFlowLog` output appears here
 
-Popup/options files don't need step 1-2 as strictly, since they're
-reloaded fresh every time you open the popup — but refreshing the
-extension after editing is a safe habit regardless.
+## Loading it
 
-## Known limitations (by design, for now)
+Same as before:
+1. `chrome://extensions` -> enable Developer mode -> "Load unpacked"
+2. Select this folder (the one with `manifest.json` in it)
+3. Reload any tabs you want to test on
 
-- Picking a profile applies it to EVERY open tab's page content globally
-  (via storage), but only tabs that are open/reloaded AFTER the change
-  will show it — there's no "re-inject into all open tabs instantly" yet
-  (that needs `scripting` permission + a background script, planned next)
-- No per-site overrides yet
-- No keyboard shortcuts yet
-- No real dyslexia-friendly font file bundled yet — using Verdana as a
-  reasonable fallback for now
+## Merging this into your existing git repo
 
-## Suggested next steps, in order
+Since this restructures the project (removes `content/`, adds
+`styles/` and `lib/log.js`), copy these files over your existing
+project folder, **delete the old `content/` folder** if it's still
+there, then:
 
-1. Confirm this MVP works end-to-end as described above
-2. Add `background.js` + `scripting` permission so changing a profile
-   applies instantly to all open tabs, not just future page loads
-3. Add `options/` page for creating custom profiles
-4. Bundle OpenDyslexic/Lexend fonts properly (`web_accessible_resources`)
-5. Add the colorblind SVG filter module
-6. Add keyboard shortcuts (`commands` in manifest)
-# AdaptiFlow
+```bash
+git add -A
+git commit -m "Backend overhaul: background-driven styling, kill switch, error isolation"
+git push
+```
+
+`git add -A` (not just `git add .`) matters here specifically because
+it also stages the *deletion* of `content/` — plain `git add .` won't
+notice files that were removed from the working directory.
+
+## What's still a known limitation (deliberately out of scope here)
+
+- **Shadow DOM**: `insertCSS` can't reach inside shadow roots (used by
+  YouTube, GitHub, and others for parts of their UI). This needs a
+  content script that specifically walks shadow roots — a bigger
+  change, planned alongside future "behavior" modules like a reading
+  ruler or focus mode, which need live DOM access anyway.
+- **Hostname matching is exact**: `www.example.com` and `example.com`
+  are treated as different sites for the kill switch. Fine for now,
+  worth revisiting once this gets real-world use.
+- **No custom profiles or options page yet** — out of scope for this
+  pass on purpose; this was a backend-only reliability pass.
