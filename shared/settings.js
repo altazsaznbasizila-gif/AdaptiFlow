@@ -4,7 +4,7 @@
   const defaultFeatures = {
     colorVision: { enabled: false, type: "protanopia", strength: 100 },
     lightSensitivity: { enabled: false, tint: 20, brightness: 80, darkTheme: false },
-    motionReduction: { enabled: false, pauseVideos: true, freezeAnimations: true, flashProtection: true, flashReaction: "smooth" },
+    motionReduction: { enabled: false, pauseVideos: true, freezeAnimations: true, flashProtection: true, flashReaction: "smooth", flashStrength: 2 },
     dyslexia: { enabled: false, fontScale: 110, wordSpacing: 16, letterSpacing: 5, lineHeight: 18, readableFont: true, readingRuler: true },
     hemianopia: { enabled: false, seeingSide: "left", columnWidth: 60 },
     lowContrast: { enabled: false, targetRatio: 4.5 },

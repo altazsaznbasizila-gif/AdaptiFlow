@@ -1,6 +1,6 @@
 (() => {
   const AdaptiFlow = globalThis.AdaptiFlow;
-  const interimDelay = 350;
+  const noiseConfidence = 0.45;
   const watchdogInterval = 5000;
   const stalledAfter = 20000;
   const minimumSpelledLetters = 3;
@@ -26,10 +26,15 @@
       textSize: "Размер на текста: {0}",
       readingSpeed: "Скорост на четене: {0}",
       brightness: "Яркост: {0}",
+      flashStrength: "Сила на защитата от проблясъци: {0}",
       typed: "Написах: {0}",
       noTextField: "Няма поле за писане. Избери поле с номер или „следващ“.",
       submitted: "Изпратено.",
       cleared: "Полето е изчистено.",
+      done: "Изпълнено: „{0}“",
+      videoPlaying: "Пускам видеото.",
+      videoPaused: "Видеото е спряно.",
+      noVideo: "Няма видео на екрана.",
       errors: {
         "not-allowed": "Няма разрешение за микрофона. Натисни иконата на микрофона в адресната лента, избери „Разрешаване“ и опитай пак.",
         "service-not-allowed": "Chrome не разрешава разпознаване на глас на тази страница.",
@@ -59,10 +64,15 @@
       textSize: "Text size: {0}",
       readingSpeed: "Reading speed: {0}",
       brightness: "Brightness: {0}",
+      flashStrength: "Flash protection strength: {0}",
       typed: "Typed: {0}",
       noTextField: "There is no text field. Select one with a number or “next”.",
       submitted: "Submitted.",
       cleared: "The field was cleared.",
+      done: "Done: “{0}”",
+      videoPlaying: "Playing the video.",
+      videoPaused: "The video is paused.",
+      noVideo: "There is no video on the screen.",
       errors: {
         "not-allowed": "Microphone permission is missing. Click the microphone icon in the address bar, choose “Allow” and try again.",
         "service-not-allowed": "Chrome does not allow speech recognition on this page.",
@@ -78,12 +88,14 @@
     bg: [
       "„надолу“ / „нагоре“, „най-горе“ / „най-долу“ – превърта страницата",
       "„назад“ / „напред“ – предишна или следваща страница",
-      "„номера“, после номер („пет“, „кликни 12“) – натиска бутон или връзка",
+      "„номера“, после „кликни“ и номер („кликни 5“) – натиска бутон или връзка",
+      "„кликни“ и името на бутона или връзката („кликни вход“, „кликни новини“)",
       "„следващ“ / „предишен“, „натисни“ – избира и натиска елементи",
       "„съдържание“ – основният текст; „затвори“ – изскачащ прозорец",
       "„търси …“, „отвори youtube“, „нов раздел“, „начална страница“",
       "„напиши …“, „изпрати“, „изчисти“ – писане в избраното поле",
       "„чети“, „пауза“, „продължи“, „спри“, „резюме“",
+      "„пусни видеото“, „спри видеото“; бутоните в предупреждението за проблясъци също имат номера",
       "„включи дислексия“, „изключи тъмна тема“, „по-голям текст“, „по-тъмно“, „по-бързо“",
       "„какво е включено“, „изключи всичко“, „изключи микрофона“",
       "Можеш да спелуваш: „н а д о л у“ или „напиши к о т к а“"
@@ -91,12 +103,14 @@
     en: [
       "“down” / “up”, “top” / “bottom” – scroll the page",
       "“back” / “forward” – previous or next page",
-      "“numbers”, then a number (“five”, “click 12”) – press a button or link",
+      "“numbers”, then “click” and the number (“click 5”) – press a button or link",
+      "“click” and the name of a button or link (“click sign in”, “click news”)",
       "“next” / “previous”, “click” – select and press items",
       "“content” – the main text; “close” – a pop-up",
       "“search …”, “open youtube”, “new tab”, “home page”",
       "“type …”, “submit”, “clear” – write into the selected field",
       "“read”, “pause”, “resume”, “stop”, “summary”",
+      "“play video”, “pause video”; the buttons of the flash warning have numbers too",
       "“turn on dyslexia”, “turn off dark theme”, “bigger text”, “darker”, “faster”",
       "“what is on”, “turn off everything”, “stop listening”",
       "You can spell: “d o w n” or “type c a t”"
@@ -123,6 +137,8 @@
     stop: { bg: ["спри", "стоп"], en: ["stop"] },
     summary: { bg: ["резюме", "обобщи"], en: ["summary", "summarize"] },
     newTab: { bg: ["нов раздел", "нов таб"], en: ["new tab"] },
+    playVideo: { bg: ["пусни видеото", "пусни видео", "продължи видеото", "пусни изгладено", "пусни"], en: ["play video", "play the video", "continue video", "resume video", "play smoothed", "play"] },
+    pauseVideo: { bg: ["спри видеото", "паузирай видеото", "пауза на видеото"], en: ["pause video", "pause the video", "stop video", "stop the video"] },
     home: { bg: ["начална страница"], en: ["home", "home page", "start page"] },
     submit: { bg: ["изпрати", "потвърди"], en: ["submit", "send", "enter"] },
     clear: { bg: ["изчисти", "изтрий", "изчисти полето"], en: ["clear", "clear field", "delete"] },
@@ -145,12 +161,14 @@
       hideNumbers: () => motor.hideHints(),
       next: () => motor.moveFocus(1),
       previous: () => motor.moveFocus(-1),
-      press: () => motor.pressFocused(),
+      press: () => motor.pressOrShowNumbers(),
       content: () => motor.jumpToContent(),
       close: () => motor.closeDialogs(),
       read: () => AdaptiFlow.readAloud.handleAction("start"),
       pause: () => AdaptiFlow.readAloud.handleAction("pause"),
-      resume: () => AdaptiFlow.readAloud.handleAction("resume"),
+      resume: () => (AdaptiFlow.flashGuard?.resumePausedVideo() ? say("videoPlaying") : AdaptiFlow.readAloud.handleAction("resume")),
+      playVideo: () => playVideo(),
+      pauseVideo: () => pauseVideo(),
       stop: () => {
         AdaptiFlow.readAloud.handleAction("stop");
         motor.hideHints();
@@ -163,6 +181,42 @@
       stopListening: () => stopListening(),
       help: () => showHelp()
     };
+  }
+
+  function visibleVideos() {
+    return [...document.querySelectorAll("video")].filter((video) => {
+      const rectangle = video.getBoundingClientRect();
+      return rectangle.width > 80 && rectangle.height > 60 && rectangle.bottom > 0 && rectangle.top < window.innerHeight;
+    }).sort((first, second) => {
+      const area = (video) => video.getBoundingClientRect().width * video.getBoundingClientRect().height;
+      return area(second) - area(first);
+    });
+  }
+
+  function playVideo() {
+    if (AdaptiFlow.flashGuard?.resumePausedVideo()) {
+      say("videoPlaying");
+      return;
+    }
+    const video = visibleVideos()[0];
+    if (!video) {
+      say("noVideo");
+      return;
+    }
+    video.setAttribute("data-adaptiflow-allow-play", "");
+    video.play().then(() => say("videoPlaying")).catch(() => say("noVideo"));
+  }
+
+  function pauseVideo() {
+    const playing = visibleVideos().filter((video) => !video.paused);
+    if (playing.length === 0) {
+      say("noVideo");
+      return;
+    }
+    for (const video of playing) {
+      video.pause();
+    }
+    say("videoPaused");
   }
 
   const numberWords = new Map([
@@ -188,7 +242,6 @@
   ]);
 
   const fillerWords = new Set(["моля", "сега", "хайде", "ами", "добре", "номер", "бутон", "връзка", "на", "please", "now", "the", "number", "button", "link", "a"]);
-  const commandWordPattern = /^(?:кликни|натисни|избери|отвори|click|open|press|select|tap)\s+/;
   const recognitionLanguages = { bg: ["bg-BG", "bg", ""], en: ["en-US", "en-GB", ""] };
 
   const featureLabels = {
@@ -238,9 +291,16 @@
     { phrases: ["по-бавно", "чети по-бавно", "slower", "read slower"], run: () => adjustNumber("readAloud", "rate", -20, 50, 200, false, "readingSpeed", (value) => `${(value / 100).toFixed(1)}×`) },
     { phrases: ["по-тъмно", "намали яркостта", "darker", "dimmer"], run: () => adjustNumber("lightSensitivity", "brightness", -10, 50, 100, true, "brightness", (value) => `${value}%`) },
     { phrases: ["по-светло", "увеличи яркостта", "brighter", "lighter"], run: () => adjustNumber("lightSensitivity", "brightness", 10, 50, 100, true, "brightness", (value) => `${value}%`) },
+    { phrases: ["по-силна защита", "засили защитата", "stronger protection", "more protection"], run: () => adjustNumber("motionReduction", "flashStrength", 1, 1, 3, true, "flashStrength", strengthName) },
+    { phrases: ["по-слаба защита", "намали защитата", "weaker protection", "less protection"], run: () => adjustNumber("motionReduction", "flashStrength", -1, 1, 3, true, "flashStrength", strengthName) },
     { phrases: ["какво е включено", "какво е пуснато", "статус", "настройки", "what is on", "whats on", "status", "settings"], run: () => describeEnabledFeatures() },
     { phrases: ["изключи всичко", "изключи адаптифлоу", "изключи adaptiflow", "нулирай", "turn off everything", "turn everything off", "reset"], run: () => turnOffEverythingButControl() }
   ];
+
+  function strengthName(value) {
+    const names = { bg: { 1: "лека", 2: "средна", 3: "силна" }, en: { 1: "light", 2: "medium", 3: "strong" } };
+    return names[language()][value];
+  }
 
   const onVerbs = ["включи", "пусни", "активирай", "turn on", "switch on", "enable", "activate"];
   const offVerbs = ["изключи", "спри", "махни", "деактивирай", "turn off", "switch off", "disable", "deactivate"];
@@ -250,9 +310,8 @@
   let languageIndex = 0;
   let lastActivity = 0;
   let watchdogTimer = null;
-  let interimTimer = null;
-  let interimKey = null;
-  let executedResults = new Set();
+  let pendingInterim = null;
+  let handledResults = new Set();
   let activeLanguage = null;
   let biasingAllowed = true;
 
@@ -356,7 +415,7 @@
     return entries.sort((first, second) => second.compact.length - first.compact.length || Number(second.preferred) - Number(first.preferred));
   }
 
-  function findAction(phrase) {
+  function findAction(phrase, mode = "loose") {
     const entries = phraseEntries();
     for (const variant of [phrase, removeFillers(phrase)]) {
       const compact = compactPhrase(variant);
@@ -365,8 +424,12 @@
         return exact.action;
       }
     }
+    if (mode === "exact" || /\d/.test(phrase)) {
+      return null;
+    }
+    const allowContained = mode === "loose";
     const padded = ` ${phrase} `;
-    const contained = entries.find((entry) => entry.compact.length >= 4 && (padded.includes(` ${entry.phrase} `) || compactPhrase(phrase).includes(entry.compact)));
+    const contained = allowContained && entries.find((entry) => entry.compact.length >= 4 && (padded.includes(` ${entry.phrase} `) || compactPhrase(phrase).includes(entry.compact)));
     if (contained) {
       return contained.action;
     }
@@ -403,16 +466,6 @@
       found = true;
     }
     return found ? total : null;
-  }
-
-  function findNumber(phrase) {
-    const withoutCommand = removeFillers(phrase.replace(commandWordPattern, ""));
-    const direct = parseNumber(withoutCommand);
-    if (direct !== null) {
-      return direct;
-    }
-    const digits = phrase.match(/\b\d{1,3}\b/);
-    return digits && (commandWordPattern.test(phrase) || AdaptiFlow.motor.hintsVisible()) ? Number(digits[0]) : null;
   }
 
   function longestNameMatch(entries, target) {
@@ -511,49 +564,106 @@
     return null;
   }
 
-  function planCommand(transcript) {
-    const phrase = normalizePhrase(transcript);
+  const clickPattern = /^(?:кликни|натисни|избери|click|press|select|tap)(?:\s+(?:на|върху|on))?\s+(.+)$/;
+
+  function numberPlan(number) {
+    return {
+      action: "number",
+      kind: "number",
+      run: () => (AdaptiFlow.motor.hasNumberTargets() ? AdaptiFlow.motor.activateHint(number) : AdaptiFlow.motor.showHints({ spoken: true }))
+    };
+  }
+
+  function planPhrase(phrase, strict) {
     if (!phrase) {
       return null;
     }
     const typeMatch = phrase.match(/^(?:напиши|въведи|type|write)\s+(.+)$/);
     if (typeMatch) {
-      return { action: "type", simple: false, run: () => (AdaptiFlow.motor.typeText(typeMatch[1]) ? say("typed", typeMatch[1]) : say("noTextField")) };
+      return { action: "type", kind: "argument", run: () => (AdaptiFlow.motor.typeText(typeMatch[1]) ? say("typed", typeMatch[1]) : say("noTextField")) };
     }
-    const searchMatch = phrase.match(/(?:^|\s)(?:търси|потърси|search for|search|look up)\s+(.+)$/);
+    const searchMatch = phrase.match(strict ? /^(?:търси|потърси|search for|search|look up)\s+(.+)$/ : /(?:^|\s)(?:търси|потърси|search for|search|look up)\s+(.+)$/);
     if (searchMatch) {
-      return { action: "search", simple: false, run: () => AdaptiFlow.motor.searchFor(searchMatch[1]) };
+      return { action: "search", kind: "argument", run: () => AdaptiFlow.motor.searchFor(searchMatch[1]) };
     }
     const settingRun = findSettingCommand(phrase);
     if (settingRun) {
-      return { action: "setting", simple: false, run: settingRun };
+      return { action: "setting", kind: splitSwitchCommand(phrase) ? "argument" : "simple", run: settingRun };
+    }
+    const clickMatch = phrase.match(clickPattern);
+    if (clickMatch && !phraseEntries().some((entry) => entry.compact === compactPhrase(phrase))) {
+      const target = removeFillers(clickMatch[1]);
+      const number = parseNumber(target) ?? (/^\d{1,3}$/.test(target) ? Number(target) : null);
+      if (number !== null) {
+        return numberPlan(number);
+      }
+      return { action: "clickName", kind: "argument", run: () => AdaptiFlow.motor.clickByName(clickMatch[1]) };
+    }
+    const exactAction = findAction(phrase, "exact");
+    if (exactAction) {
+      return { action: exactAction, kind: "simple", run: actionHandlers()[exactAction] };
+    }
+    const bareNumber = parseNumber(removeFillers(phrase));
+    if (bareNumber !== null) {
+      return numberPlan(bareNumber);
     }
     const openMatch = phrase.match(/^(?:отвори|отиди на|иди на|влез в|open|go to|visit)\s+(.+)$/);
-    if (openMatch && parseNumber(removeFillers(openMatch[1])) === null && !/^\d+$/.test(openMatch[1]) && !findAction(phrase)) {
-      return { action: "open", simple: false, run: () => AdaptiFlow.motor.openSite(openMatch[1]) };
+    if (openMatch) {
+      const target = removeFillers(openMatch[1]);
+      const number = parseNumber(target) ?? (/^\d{1,3}$/.test(target) ? Number(target) : null);
+      return number !== null ? numberPlan(number) : { action: "open", kind: "argument", run: () => AdaptiFlow.motor.openSite(openMatch[1]) };
     }
-    const number = findNumber(phrase);
-    if (number !== null) {
-      return {
-        action: "number",
-        simple: false,
-        run: () => (AdaptiFlow.motor.hintsVisible() ? AdaptiFlow.motor.activateHint(number) : AdaptiFlow.motor.showHints())
-      };
+    const closeAction = findAction(phrase, "fuzzy");
+    if (closeAction) {
+      return { action: closeAction, kind: "simple", fuzzy: true, run: actionHandlers()[closeAction] };
     }
-    const action = findAction(phrase);
-    if (action) {
-      return { action, simple: true, run: actionHandlers()[action] };
+    if (strict) {
+      return null;
     }
-    return null;
+    const digits = phrase.match(/\b\d{1,3}\b/);
+    if (digits && AdaptiFlow.motor.hasNumberTargets()) {
+      return { ...numberPlan(Number(digits[0])), fuzzy: true, loose: true };
+    }
+    const action = findAction(phrase, "loose");
+    return action ? { action, kind: "simple", fuzzy: true, loose: true, run: actionHandlers()[action] } : null;
+  }
+
+  function pickPlan(words) {
+    let chosen = null;
+    let chosenStart = -1;
+    for (let start = words.length - 1; start >= 0; start -= 1) {
+      const plan = planPhrase(words.slice(start).join(" "), true);
+      if (!plan) {
+        continue;
+      }
+      if (chosen && !chosen.fuzzy && ((plan.kind === "argument" && chosen.kind !== "argument") || plan.fuzzy)) {
+        continue;
+      }
+      chosen = plan;
+      chosenStart = start;
+    }
+    if (chosen) {
+      return { plan: chosen, start: chosenStart };
+    }
+    const loose = planPhrase(words.join(" "), false);
+    return loose ? { plan: loose, start: 0 } : null;
+  }
+
+  function planCommand(transcript) {
+    const phrase = normalizePhrase(transcript);
+    return phrase ? pickPlan(phrase.split(" "))?.plan ?? null : null;
   }
 
   function isReadingAloud() {
     return AdaptiFlow.readAloud?.getStatus().status === "speaking";
   }
 
-  function runPlan(plan) {
+  function runPlan(plan, heard) {
     if (isReadingAloud() && !readingSafeActions.has(plan.action)) {
       return;
+    }
+    if (heard) {
+      say("done", heard);
     }
     plan.run();
   }
@@ -578,24 +688,33 @@
     return alternatives;
   }
 
-  function scheduleInterim(resultIndex, transcript) {
-    const plan = planCommand(transcript);
-    const key = `${resultIndex}:${normalizePhrase(transcript)}`;
-    if (!plan || !plan.simple) {
-      clearTimeout(interimTimer);
-      interimKey = null;
+  function chooseCommand(alternatives, confidence) {
+    let fallback = null;
+    for (const alternative of alternatives) {
+      const phrase = normalizePhrase(alternative);
+      const picked = phrase ? pickPlan(phrase.split(" ")) : null;
+      if (!picked || (picked.plan.loose && confidence > 0 && confidence < noiseConfidence)) {
+        continue;
+      }
+      if (!picked.plan.fuzzy) {
+        return { plan: picked.plan, heard: phrase };
+      }
+      fallback ??= { plan: picked.plan, heard: phrase };
+    }
+    return fallback;
+  }
+
+  function handleFinalResult(alternatives, confidence, unfinished) {
+    AdaptiFlowLog.information("Voice command heard:", alternatives, confidence);
+    const chosen = chooseCommand(alternatives, confidence);
+    if (chosen) {
+      runPlan(chosen.plan, chosen.heard);
       return;
     }
-    if (interimKey === key) {
-      return;
+    const probablyNoise = unfinished || (confidence > 0 && confidence < noiseConfidence);
+    if (!probablyNoise && !isReadingAloud()) {
+      say("notUnderstood", alternatives[0]);
     }
-    clearTimeout(interimTimer);
-    interimKey = key;
-    interimTimer = setTimeout(() => {
-      interimKey = null;
-      executedResults.add(resultIndex);
-      runPlan(plan);
-    }, interimDelay);
   }
 
   function handleRecognitionResult(event) {
@@ -603,29 +722,28 @@
     for (let index = event.resultIndex; index < event.results.length; index += 1) {
       const result = event.results[index];
       const alternatives = resultAlternatives(result);
-      if (alternatives.length === 0) {
+      if (alternatives.length === 0 || handledResults.has(index)) {
         continue;
       }
       if (!result.isFinal) {
+        pendingInterim = { alternatives };
         if (!isReadingAloud()) {
           AdaptiFlow.motor.announce(message("hearing", alternatives[0]));
         }
-        scheduleInterim(index, alternatives[0]);
         continue;
       }
-      clearTimeout(interimTimer);
-      interimKey = null;
-      if (executedResults.has(index)) {
-        continue;
-      }
-      executedResults.add(index);
-      AdaptiFlowLog.information("Voice command heard:", alternatives);
-      const plan = alternatives.map((alternative) => planCommand(alternative)).find(Boolean);
-      if (plan) {
-        runPlan(plan);
-      } else if (!isReadingAloud()) {
-        say("notUnderstood", alternatives[0]);
-      }
+      pendingInterim = null;
+      handledResults.add(index);
+      handleFinalResult(alternatives, result[0]?.confidence ?? 0, false);
+    }
+  }
+
+  function finishUnfinishedPhrase() {
+    const pending = pendingInterim;
+    pendingInterim = null;
+    handledResults = new Set();
+    if (pending && listening) {
+      handleFinalResult(pending.alternatives, 0, true);
     }
   }
 
@@ -678,7 +796,7 @@
     if (languageCode) {
       created.lang = languageCode;
     }
-    created.continuous = true;
+    created.continuous = false;
     created.interimResults = true;
     created.maxAlternatives = 5;
     const biasing = phraseBiasing();
@@ -698,7 +816,7 @@
       lastActivity = Date.now();
     };
     created.onend = () => {
-      executedResults = new Set();
+      finishUnfinishedPhrase();
       if (!listening || document.visibilityState !== "visible") {
         return;
       }
@@ -749,7 +867,7 @@
       return;
     }
     languageIndex = 0;
-    executedResults = new Set();
+    handledResults = new Set();
     recognition = createRecognition(Recognition);
     listening = true;
     try {
@@ -771,7 +889,7 @@
     }
     listening = false;
     clearInterval(watchdogTimer);
-    clearTimeout(interimTimer);
+    pendingInterim = null;
     const stoppedRecognition = recognition;
     recognition = null;
     stoppedRecognition?.abort();
@@ -796,7 +914,7 @@
     const wasListening = listening;
     listening = false;
     clearInterval(watchdogTimer);
-    clearTimeout(interimTimer);
+    pendingInterim = null;
     recognition?.abort();
     recognition = null;
     reportListening(false);
@@ -822,6 +940,7 @@
     activeLanguage = languageName;
     if (changed && listening) {
       languageIndex = 0;
+      pendingInterim = null;
       recognition?.abort();
     }
   }

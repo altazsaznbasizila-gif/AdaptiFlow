@@ -7,15 +7,15 @@
   const cellCount = gridColumns * gridRows;
   const transitionThreshold = 0.1;
   const darkerLimit = 0.8;
-  const cellTransitionLimit = 3;
-  const cellMotionLimit = 0.08;
-  const motionShare = 0.7;
+  const strengthLevels = {
+    1: { transitionLimit: 4, motionLimit: 0.12, motionShare: 0.8, smoothingTime: 220, neighborShare: 0.7 },
+    2: { transitionLimit: 3, motionLimit: 0.08, motionShare: 0.7, smoothingTime: 350, neighborShare: 0.85 },
+    3: { transitionLimit: 2, motionLimit: 0.06, motionShare: 0.6, smoothingTime: 600, neighborShare: 1 }
+  };
   const minimumFramesForMotion = 12;
   const hotHoldTime = 1500;
   const weightRise = 0.25;
   const weightFall = 0.02;
-  const smoothingTime = 350;
-  const neighborShare = 0.85;
   const maximumOverlayWidth = 640;
   const minimumFrameGap = 30;
   const noticeInterval = 30000;
@@ -151,18 +151,18 @@
     }
     for (let cell = 0; cell < cellCount; cell += 1) {
       const state = monitor.cells[cell];
-      state.motion.push({ time: now, moving: differences[cell] > cellMotionLimit });
+      state.motion.push({ time: now, moving: differences[cell] > level().motionLimit });
       state.motion = state.motion.filter((entry) => now - entry.time <= 1000);
     }
   }
 
   function cellIsHot(state) {
-    if (state.transitions.length >= cellTransitionLimit) {
+    if (state.transitions.length >= level().transitionLimit) {
       return "flash";
     }
     if (state.motion.length >= minimumFramesForMotion) {
       const moving = state.motion.filter((entry) => entry.moving).length;
-      if (moving / state.motion.length >= motionShare) {
+      if (moving / state.motion.length >= level().motionShare) {
         return "motion";
       }
     }
@@ -174,10 +174,31 @@
     return rectangle.width > 0 ? rectangle : null;
   }
 
+  function level() {
+    return strengthLevels[currentOptions?.strength] ?? strengthLevels[2];
+  }
+
   function removeNotice(monitor) {
     monitor.notice?.host.remove();
     monitor.notice = null;
     clearTimeout(monitor.noticeTimer);
+    for (const button of monitor.noticeButtons ?? []) {
+      AdaptiFlow.interfaceTargets.delete(button);
+    }
+    monitor.noticeButtons = [];
+    monitor.primaryAction = null;
+  }
+
+  function resumePausedVideo() {
+    for (const monitor of monitors.values()) {
+      if (monitor.primaryAction) {
+        const run = monitor.primaryAction;
+        removeNotice(monitor);
+        run();
+        return true;
+      }
+    }
+    return false;
   }
 
   function showNotice(monitor, lines, actions = [], duration = 5000) {
@@ -209,7 +230,10 @@
           action.run();
         });
         row.append(button);
+        AdaptiFlow.interfaceTargets.add(button);
+        monitor.noticeButtons = [...(monitor.noticeButtons ?? []), button];
       }
+      monitor.primaryAction = actions[0].run;
       panel.append(row);
     }
     layer.root.append(panel);
@@ -337,7 +361,7 @@
             const neighborRow = row + rowOffset;
             const neighborColumn = column + columnOffset;
             if (neighborRow >= 0 && neighborRow < gridRows && neighborColumn >= 0 && neighborColumn < gridColumns) {
-              strongest = Math.max(strongest, weights[neighborRow * gridColumns + neighborColumn] * neighborShare);
+              strongest = Math.max(strongest, weights[neighborRow * gridColumns + neighborColumn] * level().neighborShare);
             }
           }
         }
@@ -362,7 +386,7 @@
       buffer.globalAlpha = 1;
       monitor.bufferFresh = false;
     } else {
-      buffer.globalAlpha = 1 - Math.exp(-elapsed / smoothingTime);
+      buffer.globalAlpha = 1 - Math.exp(-elapsed / level().smoothingTime);
     }
     buffer.drawImage(video, area.x, area.y, area.width, area.height);
     const pixels = monitor.maskPixels.data;
@@ -496,6 +520,12 @@
     if (monitor.unreadable || video.readyState < 2 || !video.isConnected) {
       return;
     }
+    if (video.paused) {
+      if (monitor.overlay) {
+        hideOverlay(monitor);
+      }
+      return;
+    }
     if (now - monitor.lastAnalysis >= minimumFrameGap) {
       analyze(monitor, now);
     }
@@ -594,6 +624,8 @@
       }
     }
   }
+
+  AdaptiFlow.flashGuard = { resumePausedVideo };
 
   AdaptiFlow.modules.videoFlashGuard = {
     apply(options) {

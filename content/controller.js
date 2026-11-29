@@ -40,7 +40,7 @@
         freezeAnimations: features.motionReduction.freezeAnimations
       });
       if (features.motionReduction.flashProtection) {
-        plan.set("videoFlashGuard", { reaction: features.motionReduction.flashReaction });
+        plan.set("videoFlashGuard", { reaction: features.motionReduction.flashReaction, strength: features.motionReduction.flashStrength });
       }
     }
     const ruler = features.dyslexia.enabled && features.dyslexia.readingRuler;

@@ -89,6 +89,8 @@ button:focus-visible {
     return { host, root };
   }
 
+  AdaptiFlow.interfaceTargets ??= new Set();
+
   function createInterfaceLayer(name, cssText = "") {
     const layer = createInterfaceElement(name, cssText);
     document.documentElement.append(layer.host);

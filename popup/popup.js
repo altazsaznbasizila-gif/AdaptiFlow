@@ -11,7 +11,8 @@ const outputFormats = {
   hundredths: (value) => `${(value / 100).toFixed(2)} em`,
   tenths: (value) => (value / 10).toFixed(1),
   characters: (value) => `${value} знака`,
-  rate: (value) => `${(value / 100).toFixed(1)}×`
+  rate: (value) => `${(value / 100).toFixed(1)}×`,
+  strength: (value) => ({ 1: "лека", 2: "средна", 3: "силна" })[value] ?? String(value)
 };
 
 let activeTab = null;

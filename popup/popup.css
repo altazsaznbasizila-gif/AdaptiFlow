@@ -68,6 +68,16 @@ p {
   letter-spacing: -0.01em;
 }
 
+.popup-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.popup-title img {
+  border-radius: 6px;
+}
+
 .site-switch {
   display: flex;
   align-items: center;

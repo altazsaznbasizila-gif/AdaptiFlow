@@ -134,6 +134,8 @@
       nothingToClick: "Няма елементи за натискане на екрана.",
       hintsShown: "Номерата са показани ({0}). Напиши или кажи номер.",
       noSuchNumber: "Няма номер {0}.",
+      sayNumberNow: "Номерата са показани ({0}). Кажи „кликни“ и номера, например „кликни 3“.",
+      nothingNamed: "Не намерих „{0}“ на екрана. Кажи „номера“ и после номер.",
       nothingToSelect: "Няма елементи за избиране.",
       selectFirst: "Първо избери елемент със „Следващ“ или с номер.",
       movedToContent: "Отиде на основното съдържание.",
@@ -167,6 +169,8 @@
       nothingToClick: "There is nothing to click on the screen.",
       hintsShown: "Numbers are shown ({0}). Type or say a number.",
       noSuchNumber: "There is no number {0}.",
+      sayNumberNow: "Numbers are shown ({0}). Say “click” and the number, for example “click 3”.",
+      nothingNamed: "I could not find “{0}” on the screen. Say “numbers” and then a number.",
       nothingToSelect: "There is nothing to select.",
       selectFirst: "First select something with “next” or a number.",
       movedToContent: "Moved to the main content.",
@@ -208,6 +212,10 @@
 
   let hintsLayer = null;
   let hintTargets = [];
+  let recentTargets = [];
+  let recentTargetsTime = 0;
+  let hintScrollStart = 0;
+  const recentTargetsLifetime = 60000;
   let typedNumber = "";
   let panelLayer = null;
   let panelOptions = null;
@@ -289,17 +297,23 @@
     announce(text("selected", describe(element)));
   }
 
+  function interfaceHintTargets() {
+    return [...(AdaptiFlow.interfaceTargets ?? [])].filter((element) => element.isConnected && element.getClientRects().length > 0 && isInViewport(element));
+  }
+
   function collectHintTargets() {
+    const ownButtons = interfaceHintTargets();
     const candidates = [...document.querySelectorAll(clickableSelector)].filter((element) => isUsable(element) && isInViewport(element) && isReachable(element));
     const candidateSet = new Set(candidates);
-    return candidates.filter((element) => {
+    const pageTargets = candidates.filter((element) => {
       for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
         if (candidateSet.has(ancestor)) {
           return false;
         }
       }
       return true;
-    }).slice(0, maximumHints);
+    }).slice(0, maximumHints - ownButtons.length);
+    return [...ownButtons, ...pageTargets];
   }
 
   function updateHintFilter() {
@@ -317,10 +331,16 @@
     hintTargets = [];
     typedNumber = "";
     window.removeEventListener("keydown", handleHintKey, true);
-    window.removeEventListener("scroll", hideHints, true);
+    window.removeEventListener("scroll", hideHintsAfterPageScroll);
   }
 
-  function showHints() {
+  function hideHintsAfterPageScroll() {
+    if (Math.abs(window.scrollY - hintScrollStart) > 40) {
+      hideHints();
+    }
+  }
+
+  function showHints(options = {}) {
     hideHints();
     hintTargets = collectHintTargets();
     if (hintTargets.length === 0) {
@@ -337,13 +357,75 @@
       label.style.top = `${Math.max(Math.min(rectangle.top - 4, window.innerHeight - 24), 0)}px`;
       hintsLayer.root.append(label);
     });
+    recentTargets = hintTargets;
+    recentTargetsTime = Date.now();
+    hintScrollStart = window.scrollY;
     window.addEventListener("keydown", handleHintKey, true);
-    window.addEventListener("scroll", hideHints, { capture: true, passive: true, once: true });
-    announce(text("hintsShown", hintTargets.length));
+    window.addEventListener("scroll", hideHintsAfterPageScroll, { passive: true });
+    announce(text(options.spoken ? "sayNumberNow" : "hintsShown", hintTargets.length));
+  }
+
+  function rememberedTarget(number) {
+    if (hintTargets.length) {
+      return hintTargets[number - 1];
+    }
+    const target = recentTargets[number - 1];
+    if (target && Date.now() - recentTargetsTime < recentTargetsLifetime && target.isConnected && (AdaptiFlow.interfaceTargets?.has(target) || isUsable(target))) {
+      return target;
+    }
+    return null;
+  }
+
+  function hasNumberTargets() {
+    return hintTargets.length > 0 || (Date.now() - recentTargetsTime < recentTargetsLifetime && recentTargets.some((target) => target.isConnected));
+  }
+
+  function simplifyLabel(value) {
+    return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  }
+
+  function clickByName(name) {
+    const wanted = simplifyLabel(name);
+    if (!wanted) {
+      return false;
+    }
+    let best = null;
+    for (const element of document.querySelectorAll(clickableSelector)) {
+      if (!isUsable(element) || !isInViewport(element)) {
+        continue;
+      }
+      const label = simplifyLabel(describe(element));
+      let score = 0;
+      if (label === wanted) {
+        score = 3;
+      } else if (label.startsWith(`${wanted} `) || label.startsWith(wanted)) {
+        score = 2;
+      } else if (` ${label} `.includes(` ${wanted} `)) {
+        score = 1;
+      }
+      if (score > (best?.score ?? 0)) {
+        best = { element, score };
+      }
+    }
+    if (!best) {
+      announce(text("nothingNamed", name));
+      return false;
+    }
+    hideHints();
+    activateElement(best.element);
+    return true;
+  }
+
+  function pressOrShowNumbers() {
+    if (lastPageFocus?.isConnected && lastPageFocus !== document.body && isUsable(lastPageFocus)) {
+      activateElement(lastPageFocus);
+      return;
+    }
+    showHints({ spoken: true });
   }
 
   function activateHint(number) {
-    const target = hintTargets[number - 1];
+    const target = rememberedTarget(number);
     if (!target) {
       announce(text("noSuchNumber", number));
       return;
@@ -426,12 +508,59 @@
     announce(text("movedToContent"));
   }
 
+  function canScroll(element) {
+    const style = getComputedStyle(element);
+    return /(auto|scroll|overlay)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 20;
+  }
+
+  function pageCanScroll() {
+    const root = document.scrollingElement ?? document.documentElement;
+    const rootStyle = getComputedStyle(document.documentElement);
+    const bodyStyle = getComputedStyle(document.body);
+    return root.scrollHeight > window.innerHeight + 20 && rootStyle.overflowY !== "hidden" && bodyStyle.overflowY !== "hidden";
+  }
+
+  function findScroller() {
+    if (pageCanScroll()) {
+      return null;
+    }
+    const centerElement = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    for (let element = centerElement; element && element !== document.body; element = element.parentElement) {
+      if (!AdaptiFlow.isInsideInterface(element) && canScroll(element)) {
+        return element;
+      }
+    }
+    let largest = null;
+    let largestArea = 0;
+    for (const element of document.querySelectorAll("body *")) {
+      if (element.clientHeight < 150 || AdaptiFlow.isInsideInterface(element) || !canScroll(element)) {
+        continue;
+      }
+      const area = element.clientWidth * element.clientHeight;
+      if (area > largestArea) {
+        largest = element;
+        largestArea = area;
+      }
+    }
+    return largest;
+  }
+
   function scrollPage(direction) {
-    window.scrollBy({ top: direction * window.innerHeight * 0.8, behavior: "auto" });
+    const scroller = findScroller();
+    if (scroller) {
+      scroller.scrollBy({ top: direction * scroller.clientHeight * 0.8, behavior: "auto" });
+    } else {
+      window.scrollBy({ top: direction * window.innerHeight * 0.8, behavior: "auto" });
+    }
   }
 
   function scrollToEdge(toEnd) {
-    window.scrollTo({ top: toEnd ? document.documentElement.scrollHeight : 0, behavior: "auto" });
+    const scroller = findScroller();
+    if (scroller) {
+      scroller.scrollTo({ top: toEnd ? scroller.scrollHeight : 0, behavior: "auto" });
+    } else {
+      window.scrollTo({ top: toEnd ? document.documentElement.scrollHeight : 0, behavior: "auto" });
+    }
   }
 
   function closeDialogs() {
@@ -735,6 +864,9 @@
     hideHints,
     hintsVisible: () => Boolean(hintsLayer),
     activateHint,
+    hasNumberTargets,
+    clickByName,
+    pressOrShowNumbers,
     moveFocus,
     pressFocused,
     jumpToContent,

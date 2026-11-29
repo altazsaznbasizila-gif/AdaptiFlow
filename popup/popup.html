@@ -7,7 +7,7 @@
 </head>
 <body>
   <header class="popup-header">
-    <h1>AdaptiFlow</h1>
+    <h1 class="popup-title"><img src="../assets/icon48.png" alt="" width="28" height="28">AdaptiFlow</h1>
     <label class="site-switch">
       <input type="checkbox" id="site-disabled">
       <span id="site-disabled-label">Изключи на този сайт</span>
@@ -92,6 +92,16 @@
               <option value="pause">Спри видеото</option>
             </select>
           </label>
+          <label class="option" data-hidden-when="motionReduction.flashProtection=false">
+            <span>Сила на защитата <output data-output-for="motionReduction.flashStrength" data-format="strength"></output></span>
+            <input type="range" min="1" max="3" step="1" list="flash-strength-marks" data-setting="motionReduction.flashStrength">
+            <datalist id="flash-strength-marks">
+              <option value="1" label="Лека"></option>
+              <option value="2" label="Средна"></option>
+              <option value="3" label="Силна"></option>
+            </datalist>
+          </label>
+          <p class="option-note">Лека: изглажда само силни и чести проблясъци. Средна: препоръчителна. Силна: реагира и на по-слаби проблясъци и движение и изглажда по-силно.</p>
           <p class="option-note">Защитата намалява риска, но не е гаранция. Следвай съветите на лекаря си. Видеото продължава да върви, а само мигащото място се показва плавно, без резки смени на светлото и тъмното. Защитени видеа (Netflix и подобни) не могат да се проверяват и получават леко намален контраст през цялото време.</p>
         </fieldset>
       </article>
